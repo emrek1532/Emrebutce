@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../../data/initialData';
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from '../../data/initialData';
 import { Search, Filter, RotateCcw } from 'lucide-react';
 
 export const FilterBar: React.FC = () => {
@@ -20,7 +20,7 @@ export const FilterBar: React.FC = () => {
   } = useBudget();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const allCategories = Array.from(new Set([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]));
+  const allCategories = Array.from(new Set([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES, ...SAVING_CATEGORIES]));
 
   const hasActiveFilters =
     filterQuery.trim() !== '' ||

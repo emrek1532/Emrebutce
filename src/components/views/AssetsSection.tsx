@@ -20,7 +20,7 @@ const amountText = (a: AssetHolding) => {
 
 // Birikim sekmesinde elde tutulan altın, döviz ve TL birikimleri (Harem Altın alış fiyatıyla)
 export const AssetsSection: React.FC = () => {
-  const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot, planSettings, setPlanSettings, transactions, updateTransaction, deleteTransaction } = useBudget();
+  const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot, planSettings, setPlanSettings, transactions, savingsGoals, updateTransaction, deleteTransaction } = useBudget();
   const [harem, setHarem] = useState<PriceSnapshot | null>(() => cachedPrices('Harem'));
   const [truncgil, setTruncgil] = useState<PriceSnapshot | null>(() => cachedPrices('Truncgil'));
   const prices = useMemo(() => pickPrices(harem, truncgil, planSettings.manualPrices), [harem, truncgil, planSettings.manualPrices]);
@@ -51,8 +51,8 @@ export const AssetsSection: React.FC = () => {
         }),
     [assets, prices]
   );
-  // Plan'dan ya da + ile ayrılan paralar (hedefe yazılanlar hedefte görünür)
-  const aside = useMemo(() => transactions.filter((t) => t.type === 'saving' && !t.goalId).sort((a, b) => b.date.localeCompare(a.date)), [transactions]);
+  // Plan'dan ya da + ile ayrılan paralar (hedefe yazılanlar hedefte görünür; hedef silindiyse buraya döner)
+  const aside = useMemo(() => transactions.filter((t) => t.type === 'saving' && !savingsGoals.some((g) => g.id === t.goalId)).sort((a, b) => b.date.localeCompare(a.date)), [transactions, savingsGoals]);
   const asideTotal = aside.reduce((sum, t) => sum + (t.turnedToAsset ? 0 : convertCurrency(t.amount, t.currency, 'TRY')), 0);
   const [showAllAside, setShowAllAside] = useState(false);
   const total = asideTotal + rows.reduce((sum, r) => sum + (r.value ?? 0), 0);

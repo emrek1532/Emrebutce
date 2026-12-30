@@ -1,13 +1,13 @@
 import React from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
-import { isCashExpense, monthKeyOf, shiftMonthKey } from '../../utils/budgetMonth';
+import { budgetMonthOf, isCashExpense, lastEntryMonth, monthKeyOf, shiftMonthKey } from '../../utils/budgetMonth';
 import { monthLabel } from './MonthSwitcher';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 // İşlemler sekmesinin üst şeridi: ay seçici + filtredeki işlemlerin gelir/gider toplamı
 export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
-  const { selectedMonth, setSelectedMonth, filteredTransactions, currency } = useBudget();
+  const { selectedMonth, setSelectedMonth, filteredTransactions, transactions, filterDateRange, currency } = useBudget();
   const current = monthKeyOf(new Date());
   const isCurrent = selectedMonth === current;
   const sum = (type: string) =>
@@ -18,9 +18,24 @@ export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
   const expense = filteredTransactions.filter((t) => isCashExpense(t)).reduce((s, t) => s + val(t), 0);
   const card = filteredTransactions.filter((t) => t.type === 'expense' && !isCashExpense(t)).reduce((s, t) => s + val(t), 0);
   const money = (v: number) => formatCurrency(v, currency);
+  const saving = sum('saving');
+  // Ay sonunda ödenen ya da ayrılan para sonraki aya yazılır; bu ayda aranıp bulunamamasın
+  const lastMonth = lastEntryMonth(transactions);
+  const ahead = filterDateRange === 'this_month' && selectedMonth <= current && lastMonth > current ? transactions.filter((t) => budgetMonthOf(t) > current) : [];
+  const firstAhead = ahead.map(budgetMonthOf).sort()[0];
+  const aheadLink = firstAhead && (
+    <button
+      type="button"
+      onClick={() => setSelectedMonth(firstAhead)}
+      className="w-full min-h-11 px-4 py-2 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-left text-sm font-semibold text-amber-900 dark:text-amber-200"
+    >
+      {monthLabel(firstAhead)} bütçesine yazılan {ahead.filter((t) => budgetMonthOf(t) === firstAhead).length} kayıt var · göster
+    </button>
+  );
   if (cards) {
     // Bilgisayar: ay üst çubuktan seçilir; burada yalnızca filtredeki toplamlar
     return (
+      <>
       <div className="grid grid-cols-3 gap-4">
         {(
           [
@@ -35,10 +50,13 @@ export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
           </div>
         ))}
       </div>
+      {aheadLink}
+      </>
     );
   }
   const nav = 'p-1.5 rounded-lg text-white/80 hover:bg-white/15 disabled:opacity-30';
   return (
+    <>
     <div className="relative overflow-hidden rounded-2xl p-4 text-white shadow-sm bg-gradient-to-br from-sky-900 to-sky-900 flex flex-wrap items-center justify-between gap-3">
       <div className="relative flex items-center gap-1">
         <button type="button" className={nav} onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, -1))} title="Önceki ay">
@@ -46,9 +64,9 @@ export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
         </button>
         <span className="min-w-[8rem] text-center leading-tight">
           <span className="text-base font-bold block">{monthLabel(selectedMonth)}</span>
-          <span className="text-[10px] text-white/75">{filteredTransactions.length} kayıt</span>
+          <span className="text-[10px] text-white/75">{filteredTransactions.length} kayıt{saving > 0 ? ` · birikim ${money(saving)}` : ''}</span>
         </span>
-        <button type="button" className={nav} disabled={isCurrent} onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, 1))} title="Sonraki ay">
+        <button type="button" className={nav} disabled={selectedMonth >= lastMonth} onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, 1))} title="Sonraki ay">
           <ChevronRight className="w-4 h-4" />
         </button>
         {!isCurrent && (
@@ -79,5 +97,7 @@ export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
         ))}
       </div>
     </div>
+    {aheadLink}
+    </>
   );
 };

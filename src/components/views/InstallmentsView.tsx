@@ -6,6 +6,7 @@ import { CreditCardModal, InstallmentModal, RecurringModal } from '../modals/Deb
 import { StatementImportModal } from '../modals/StatementImportModal';
 import { CardDetailSheet } from './CardDetailSheet';
 import { CardWallet } from './CardWallet';
+import { monthLabel } from '../common/MonthSwitcher';
 import { CountUp } from '../common/CountUp';
 import { celebrate } from '../../utils/celebrate';
 import { DebtPlanner } from './DebtPlanner';
@@ -63,6 +64,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
     undoInstallmentPayment,
     isInstallmentPaidThisMonth,
     updateCreditCard,
+    updateRecurring,
     recurring,
     transactions
   } = useBudget();
@@ -84,12 +86,6 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   const monthlyLoad = activeInstallments.filter((i) => !i.flexible).reduce((sum, i) => sum + currentAmount(i), 0);
   // Kira, abonelik gibi her ay tekrarlayan giderler (taksitler hariç)
   const monthlyFixed = recurring.filter((r) => r.active && r.type === 'expense').reduce((sum, r) => sum + r.amount, 0);
-  // Bu ay henüz ödenmemiş olanlar: "Bu ayı öde" denmemiş taksitler + günü gelmemiş (işlemi oluşmamış) düzenli giderler
-  const thisMonth = monthKeyOf(new Date());
-  const loadLeft = activeInstallments.filter((i) => !i.flexible && !isInstallmentPaidThisMonth(i.id)).reduce((sum, i) => sum + currentAmount(i), 0);
-  const fixedLeft = recurring
-    .filter((r) => r.active && r.type === 'expense' && !r.skipMonths?.includes(thisMonth) && !transactions.some((t) => t.id === `rec-${r.id}-${thisMonth}`))
-    .reduce((sum, r) => sum + r.amount, 0);
   const totalCardDebt = creditCards.reduce((sum, c) => sum + c.currentDebt, 0);
   const totalCardLimit = creditCards.reduce((sum, c) => sum + c.limit, 0);
   // Limit girilmiş kartların kullanılabilir limiti (gelecek taksitler düşülür, eksi olabilir)
@@ -99,6 +95,11 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   // Kart satırındaki asgari/son gün Plan ekranıyla aynı hesaptan gelir
   const planMonth = defaultPlanMonth();
   const planItems = buildMonthPlan({ transactions, recurring, installments, creditCards, livingBudget: 0 }, planMonth).items;
+
+  // Planlanan ayda henüz ödenmemiş taksit ve düzenli giderler
+  const left = (kind: 'inst' | 'rec') => planItems.filter((i) => i.kind === kind && !i.done).reduce((sum, i) => sum + i.amount, 0);
+  const loadLeft = left('inst');
+  const fixedLeft = left('rec');
 
   // Aynı kişiye aynı gün ödenen, süren taksitler tek satırda toplanır
   const debtGroups = [...installments]
@@ -158,7 +159,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
     <div className={`stagger space-y-4 ${section === 'cards' ? 'max-w-xl mx-auto' : ''}`}>
       {section === 'debts' && (
         <div className="hero rounded-3xl text-white p-5">
-          <p className="text-sm text-sky-100">Bu ay kalan taksit ve düzenli gider</p>
+          <p className="text-sm text-sky-100">{monthLabel(planMonth)}: kalan taksit ve düzenli gider</p>
           <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums"><CountUp value={loadLeft + fixedLeft} format={(v) => money(Math.round(v))} /></p>
           <p className="mt-2 flex justify-between gap-2 text-sm text-sky-100 tabular-nums">
             <span>taksit {money(Math.round(loadLeft))}</span>
@@ -243,6 +244,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
               const carry = r.type === 'income' && r.countForNextMonth;
               const posted = transactions.some((t) => t.id.startsWith(`rec-${r.id}-`) && budgetMonthOf(t) === monthKey);
               const skipped = r.skipMonths?.includes(monthKey);
+              // Kaydı silinen ay atlanır; yanlışlıkla silindiyse buradan geri gelir
+              const skippedMonth = [monthKey, planMonth].find((m) => r.skipMonths?.includes(m));
               return (
                 <div
                   key={r.id}
@@ -263,6 +266,18 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                             ? 'Bu ay atlandı'
                             : `${r.dayOfMonth}'inde eklenecek`}
                     </div>
+                    {skippedMonth && r.active && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateRecurring({ ...r, skipMonths: r.skipMonths?.filter((m) => m !== skippedMonth) });
+                        }}
+                        className="min-h-10 text-sm font-semibold text-sky-700 dark:text-sky-300"
+                      >
+                        {monthLabel(skippedMonth).split(' ')[0]} kaydı silinmiş · geri getir
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`font-bold tabular-nums ${r.type === 'income' ? 'text-sky-700 dark:text-lime-300' : ''}`}>

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { SavingsGoal } from '../../types/budget';
 import { useBudget } from '../../context/BudgetContext';
 import { formatCurrency, convertCurrency } from '../../utils/currencies';
+import { entryMonth } from '../../utils/monthPlan';
+import { localToday } from '../../utils/quickEntry';
 import { Target, Plus, CheckCircle, Calendar, Trash2 } from 'lucide-react';
 
 interface Props {
@@ -10,7 +12,7 @@ interface Props {
 }
 
 export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
-  const { addTransaction, deleteSavingsGoal, currency, familyMembers } = useBudget();
+  const { addTransaction, deleteTransaction, deleteSavingsGoal, currency, familyMembers, transactions } = useBudget();
   const [showDepositInput, setShowDepositInput] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
 
@@ -25,19 +27,25 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
   const diffTime = targetDateObj.getTime() - today.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
+  // Yanlış eklenen birikim buradan geri alınır
+  const last = transactions
+    .filter((t) => t.type === 'saving' && t.goalId === goal.id)
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0];
+  const lastText = last && formatCurrency(convertCurrency(last.amount, last.currency, currency), currency);
+
   const handleDepositSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const val = parseFloat(depositAmount);
     if (!isNaN(val) && val > 0) {
       // Birikim işlemi olarak kaydedilir; hedefin tutarı işlemle birlikte artar (silinirse geri düşer)
-      const today = new Date();
       addTransaction({
         type: 'saving',
         amount: val,
         currency,
         category: 'Birikim',
         member: familyMembers[0]?.name || 'Ortak',
-        date: new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split('T')[0],
+        date: localToday(),
+        budgetMonth: entryMonth(localToday()),
         description: `${goal.title} hedefine birikim`,
         paymentMethod: 'Havale/EFT',
         goalId: goal.id
@@ -81,7 +89,7 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
             </span>
             <button
               onClick={() => {
-                if (confirm(`"${goal.title}" hedefini silmek istediğinize emin misiniz?`)) {
+                if (confirm(`"${goal.title}" hedefini silmek istediğinize emin misiniz?${last ? '\nBu hedefe eklediğin paralar "Ayırdığım para" bölümüne geçer.' : ''}`)) {
                   deleteSavingsGoal(goal.id);
                 }
               }}
@@ -151,7 +159,7 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
               placeholder={`Tutar (${currency})`}
               value={depositAmount}
               onChange={(e) => setDepositAmount(e.target.value)}
-              className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-mono focus:outline-none focus:ring-1 focus:ring-sky-500"
+              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-mono focus:outline-none focus:ring-1 focus:ring-sky-500"
               autoFocus
             />
             <button
@@ -176,6 +184,15 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
           >
             <Plus className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
             <span>Birikim Ekle</span>
+          </button>
+        )}
+        {last && !showDepositInput && (
+          <button
+            type="button"
+            onClick={() => confirm(`Son eklenen ${lastText} geri alınsın mı?`) && deleteTransaction(last.id)}
+            className="mt-1 w-full min-h-10 text-xs font-semibold text-rose-600 dark:text-rose-400"
+          >
+            Son ekleneni geri al ({lastText})
           </button>
         )}
       </div>

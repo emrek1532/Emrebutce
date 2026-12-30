@@ -21,6 +21,8 @@ export interface Transaction {
   turnedToAsset?: boolean;
   // Kart borcu ödemesinde borcu düşen kart (kayıt silinirse borç geri gelir)
   paidCardId?: string;
+  // O ödemenin borçtan ve ekstre borcundan gerçekte düşürdüğü tutar (geri alınca aynısı döner)
+  paidParts?: { debt: number; statement: number };
   // Kredi kartıyla yapılan harcamada hangi kart (borcu bu karta eklenir)
   cardId?: string;
   // Sayıldığı bütçe ayı (YYYY-MM); boşsa tarihin ayı. Ay sonu maaşı sonraki aya sayılır.

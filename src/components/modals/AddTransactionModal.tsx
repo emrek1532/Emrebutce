@@ -8,6 +8,8 @@ import { guessExpenseCategory } from '../../utils/voiceTransaction';
 import { categoriesByUse, lastMember, localToday, rememberMember } from '../../utils/quickEntry';
 import { AmountField, AmountKeys } from '../common/AmountPad';
 import { PayPicker } from '../common/PayPicker';
+import { entryMonth } from '../../utils/monthPlan';
+import { monthLabel } from '../common/MonthSwitcher';
 import { showAmount } from '../../utils/amountInput';
 import { learnedCategory } from '../../utils/categoryMemory';
 import { isVoiceSupported, listenOnce, parseVoiceTransaction, VoiceSession } from '../../utils/voiceTransaction';
@@ -35,7 +37,7 @@ export const AddTransactionModal: React.FC<Props> = ({
   startWithVoice,
   prefill
 }) => {
-  const { addTransaction, updateTransaction, familyMembers, savingsGoals, creditCards, transactions, currency: activeCurrency } = useBudget();
+  const { addTransaction, updateTransaction, familyMembers, savingsGoals, creditCards, transactions, setSelectedMonth, currency: activeCurrency } = useBudget();
   // Yeni işlem kısa formla açılır; "Detay" tüm alanları gösterir
   const [details, setDetails] = useState(false);
   const quick = !details && !editTransaction;
@@ -92,6 +94,7 @@ export const AddTransactionModal: React.FC<Props> = ({
       .filter((t) => t.cardId && creditCards.some((c) => c.id === t.cardId))
       .sort((a, b) => (b.createdAt ?? b.date).localeCompare(a.createdAt ?? a.date))[0]?.cardId;
     setCardId(editTransaction ? editTransaction.cardId || '' : lastCardId || creditCards[0]?.id || '');
+    setMonthChoice(null);
     setCategoryTouched(!!editTransaction);
     setCardInstallments(editTransaction?.installmentInfo && !editTransaction.installmentInfo.installmentId ? editTransaction.installmentInfo.total : 1);
     setSmsOpen(false);
@@ -145,6 +148,30 @@ export const AddTransactionModal: React.FC<Props> = ({
     setType(t);
     setCategory(defaultCategory(t));
   };
+
+  // Hangi ayın bütçesi: ayın son iki gününde Plan sonraki ayı gösterir, kayıt da oraya yazılır (değiştirilebilir)
+  const [monthChoice, setMonthChoice] = useState<string | null>(null);
+  const dateMonth = date.slice(0, 7);
+  const kept = editTransaction && editTransaction.date.slice(0, 7) === dateMonth ? editTransaction.budgetMonth : undefined;
+  const otherMonth = kept && kept !== dateMonth ? kept : entryMonth(date);
+  const fallbackMonth = editTransaction ? kept ?? dateMonth : otherMonth ?? dateMonth;
+  const budgetKey = monthChoice && (monthChoice === dateMonth || monthChoice === otherMonth) ? monthChoice : fallbackMonth;
+  const monthPicker = otherMonth ? (
+    <div className="flex items-center gap-1.5 text-sm" role="group" aria-label="Hangi ayın bütçesi">
+      <span className="flex-1 text-neutral-600 dark:text-neutral-400">Hangi ayın bütçesi?</span>
+      {[dateMonth, otherMonth].map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={budgetKey === m}
+          onClick={() => setMonthChoice(m)}
+          className={`h-10 px-4 rounded-full font-semibold ${budgetKey === m ? 'bg-sky-700 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
+        >
+          {monthLabel(m).split(' ')[0]}
+        </button>
+      ))}
+    </div>
+  ) : null;
 
   const [isListening, setIsListening] = useState(false);
   const [voiceText, setVoiceText] = useState<string | null>(null);
@@ -210,6 +237,7 @@ export const AddTransactionModal: React.FC<Props> = ({
         member,
         date,
         description: text,
+        budgetMonth: budgetKey !== dateMonth ? budgetKey : undefined,
         paymentMethod: type === 'expense' ? paymentMethod : 'Havale/EFT',
         isRecurring,
         goalId: type === 'saving' && goalId ? goalId : undefined,
@@ -223,6 +251,8 @@ export const AddTransactionModal: React.FC<Props> = ({
       });
     } else {
       rememberMember(member);
+      // Harcamalar listesi kaydın yazıldığı ayı göstersin
+      setSelectedMonth(budgetKey);
       addTransaction({
         type,
         amount: numAmount,
@@ -231,6 +261,7 @@ export const AddTransactionModal: React.FC<Props> = ({
         member,
         date,
         description: text,
+        budgetMonth: budgetKey !== dateMonth ? budgetKey : undefined,
         paymentMethod: type === 'expense' ? paymentMethod : 'Havale/EFT',
         isRecurring,
         goalId: type === 'saving' && goalId ? goalId : undefined,
@@ -337,6 +368,7 @@ export const AddTransactionModal: React.FC<Props> = ({
                 Detay
               </button>
             </div>
+            {monthPicker}
             <AmountKeys value={amount} onChange={setAmount} />
             <button type="submit" disabled={!(Number(amount) > 0)} className="w-full h-12 text-base font-bold rounded-2xl bg-lime-300 text-sky-950 disabled:opacity-50">
               {Number(amount) > 0 ? `${showAmount(amount)} ₺ kaydet` : 'Tutarı yaz'}
@@ -485,6 +517,8 @@ export const AddTransactionModal: React.FC<Props> = ({
               </select>
             </div>
           </div>
+
+          {monthPicker}
 
           {/* Description */}
           <div>

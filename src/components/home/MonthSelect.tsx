@@ -1,14 +1,15 @@
 import React from 'react';
 import { useBudget } from '../../context/BudgetContext';
-import { monthKeyOf, shiftMonthKey } from '../../utils/budgetMonth';
+import { lastEntryMonth, monthKeyOf, shiftMonthKey } from '../../utils/budgetMonth';
 import { monthLabel } from '../common/MonthSwitcher';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 
 // Üst çubuktaki ay seçici (son 24 ay)
 export const MonthSelect: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { selectedMonth, setSelectedMonth } = useBudget();
+  const { selectedMonth, setSelectedMonth, transactions } = useBudget();
   const current = monthKeyOf(new Date());
   const months = Array.from({ length: 24 }, (_, i) => shiftMonthKey(current, -i));
+  for (let m = lastEntryMonth(transactions); m > current; m = shiftMonthKey(m, -1)) months.splice(months.indexOf(current), 0, m);
   if (!months.includes(selectedMonth)) months.push(selectedMonth);
   return (
     <label
