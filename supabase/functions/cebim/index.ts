@@ -4,7 +4,7 @@
 //   POST ?action=cron    → (sadece zamanlayıcı) yaklaşan ödemeler için bildirim gönderir
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
-import { io } from 'npm:socket.io-client@4.7.5';
+import { harem } from './harem.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -47,38 +47,6 @@ const num = (v: unknown): number | null => {
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 };
-
-// Harem Altın canlı fiyatları socket.io ile yayınlar ("price_changed"). Bağlanıp ilk tam listeyi alır,
-// kısa süre gelen güncellemeleri birleştirir ve bağlantıyı kapatır.
-const HAREM_SOCKET = 'wss://hrmsocketonly.haremaltin.com';
-const REQUIRED = ['ALTIN', 'AYAR14', 'AYAR22', 'CEYREK_YENI', 'USDTRY', 'EURTRY'];
-
-function harem(): Promise<Record<string, any>> {
-  return new Promise((resolve, reject) => {
-    const data: Record<string, any> = {};
-    const socket = io(HAREM_SOCKET, {
-      transports: ['websocket'],
-      reconnection: false,
-      timeout: 10000,
-      extraHeaders: { Origin: 'https://canlipiyasalar.haremaltin.com', 'User-Agent': 'Mozilla/5.0 Cebim' }
-    } as any);
-    let done = false;
-    const finish = (err?: Error) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      socket.close();
-      if (REQUIRED.every((k) => data[k])) resolve(data);
-      else reject(err ?? new Error('Harem fiyatları alınamadı'));
-    };
-    const timer = setTimeout(() => finish(), 8000);
-    socket.on('connect_error', (e: any) => finish(new Error(`Harem bağlantı hatası: ${e?.message ?? e}`)));
-    socket.on('price_changed', (msg: any) => {
-      Object.assign(data, msg?.data ?? {});
-      if (REQUIRED.every((k) => data[k])) setTimeout(() => finish(), 300);
-    });
-  });
-}
 
 async function prices(debug: boolean) {
   if (!debug && priceCache && Date.now() - priceCache.at < 5 * 60 * 1000) return priceCache.body;

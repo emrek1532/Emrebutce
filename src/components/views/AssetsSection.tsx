@@ -112,7 +112,7 @@ export const AssetsSection: React.FC = () => {
         </div>
         <div className="px-2">
         <AssetHistoryChart history={assetHistory} money={money} />
-        {error && <p className="mt-2 text-[11px] text-rose-600">Güncel fiyatlar alınamadı; son bilinen fiyatlar gösteriliyor.</p>}
+        {error && <p className="mt-2 text-[11px] text-rose-600">{prices ? 'Güncel fiyatlar alınamadı; son bilinen fiyatlar gösteriliyor.' : 'Harem fiyatları şu an alınamadı; altın ve döviz toplama katılmadı.'}</p>}
         </div>
       </div>
 

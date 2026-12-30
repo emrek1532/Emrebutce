@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.2.1 — 30 Aralık 2026
+- Birikim: sunucunun Harem bağlantı kodu yenilendi; Harem sunucuyu engellediği için fiyat hâlâ gelmiyor
+- Fiyat hiç alınamazsa altın ve dövizin toplama katılmadığı açıkça yazılır
+
 ## 2.2.0 — 30 Aralık 2026
 - Tek görünüm: "Sade görünüm" anahtarı kalktı; Plan, kartlar ve borçlar renkli simgelerle yenilendi, bilgisayarda Plan iki sütun
 - Harcama girişi yenilendi: bütün kartlar aynı anda görünür ve seçilir; tutar uygulamanın kendi tuşlarıyla yazılır, telefon klavyesi açılmaz
