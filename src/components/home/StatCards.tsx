@@ -38,7 +38,7 @@ export const StatCards: React.FC = () => {
 
     let first: Stat;
     if (assets.length > 0) {
-      const prices = pickPrices(cachedPrices(), planSettings.manualPrices);
+      const prices = pickPrices(cachedPrices('Harem'), cachedPrices('Truncgil'), planSettings.manualPrices);
       const priced = assets.map((a) => {
         const p = unitPrice(a.kind, prices);
         return p === null ? null : p * a.amount;

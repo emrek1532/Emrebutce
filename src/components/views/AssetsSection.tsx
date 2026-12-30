@@ -17,23 +17,18 @@ const amountText = (a: AssetHolding) => {
 // Birikim sekmesinde elde tutulan altın, döviz ve TL birikimleri (Harem Altın alış fiyatıyla)
 export const AssetsSection: React.FC = () => {
   const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot, planSettings, setPlanSettings } = useBudget();
-  const [live, setLive] = useState<PriceSnapshot | null>(cachedPrices());
-  const prices = useMemo(() => pickPrices(live, planSettings.manualPrices), [live, planSettings.manualPrices]);
+  const [harem, setHarem] = useState<PriceSnapshot | null>(() => cachedPrices('Harem'));
+  const [truncgil, setTruncgil] = useState<PriceSnapshot | null>(() => cachedPrices('Truncgil'));
+  const prices = useMemo(() => pickPrices(harem, truncgil, planSettings.manualPrices), [harem, truncgil, planSettings.manualPrices]);
   const [typing, setTyping] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<AssetHolding | 'new' | null>(null);
 
+  // Truncgil hemen gösterilir; Harem cevap verirse yerini alır
   const refresh = async (force = false) => {
     setLoading(true);
-    setError(null);
-    try {
-      setLive(await fetchPrices(force));
-    } catch (e: any) {
-      setError(e.message || 'Fiyatlar alınamadı');
-    } finally {
-      setLoading(false);
-    }
+    await Promise.allSettled([fetchPrices('Truncgil', force).then(setTruncgil), fetchPrices('Harem', force).then(setHarem)]);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -102,7 +97,7 @@ export const AssetsSection: React.FC = () => {
             className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {prices ? `Harem alış · ${priceTime}${prices.manual ? ' (elle)' : ''}` : 'Fiyat yok'}
+            {prices ? `${prices.source} alış · ${priceTime}${prices.manual ? ' (elle)' : ''}` : 'Fiyat yok'}
           </button>
         </div>
         <div className="relative grid grid-cols-3 gap-2 mt-4 text-[11px]">
@@ -122,9 +117,9 @@ export const AssetsSection: React.FC = () => {
         </div>
         <div className="px-2">
         <AssetHistoryChart history={assetHistory} money={money} />
-        {error && priceKinds.length > 0 && (
+        {!loading && priceKinds.length > 0 && prices?.source !== 'Harem' && (
           <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-            {prices ? 'Harem şu an otomatik vermedi; son bilinen Harem fiyatı kullanılıyor.' : 'Harem şu an otomatik vermedi; altın ve döviz toplama katılmadı.'}
+            {prices ? 'Harem şu an fiyat vermiyor; Truncgil alış fiyatı kullanılıyor. Harem gelince kendiliğinden ona geçer.' : 'Fiyat şu an alınamadı; altın ve döviz toplama katılmadı.'}
           </p>
         )}
         {priceKinds.length > 0 && (
@@ -139,7 +134,7 @@ export const AssetsSection: React.FC = () => {
 
       {rows.length === 0 ? (
         <p className="p-4 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 text-xs text-neutral-500 text-center">
-          Elinizdeki altını (ör. 22 ayar 50 gr, 3 çeyrek), dövizi ve TL birikimini ekleyin; değeri Harem Altın alış fiyatıyla hesaplanır.
+          Elinizdeki altını (ör. 22 ayar 50 gr, 3 çeyrek), dövizi ve TL birikimini ekleyin; değeri güncel alış fiyatıyla hesaplanır.
         </p>
       ) : (
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -179,7 +174,7 @@ export const AssetsSection: React.FC = () => {
       {typing && (
         <PriceSheet
           kinds={priceKinds}
-          prices={prices}
+          prices={pickPrices(harem, null, planSettings.manualPrices)}
           onClose={() => setTyping(false)}
           onSave={(items) => {
             setPlanSettings({ ...planSettings, manualPrices: { updatedAt: new Date().toISOString(), items: { ...planSettings.manualPrices?.items, ...items } } });
@@ -364,9 +359,9 @@ const AssetModal: React.FC<{
           <p className="text-[11px] text-neutral-500">
             {price === null
               ? 'Fiyat henüz alınamadı.'
-              : `Harem alış: ${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(price)} ₺ / ${ASSET_LABELS[kind].unit}` +
+              : `${prices?.source} alış: ${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(price)} ₺ / ${ASSET_LABELS[kind].unit}` +
                 (value > 0 ? ` → ${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(price * value)} ₺` : '')}
-            {kind === 'ayar18' ? ' (Harem 18 ayar yayınlamıyor; has fiyatının %75\'i alınır)' : ''}
+            {kind === 'ayar18' && prices?.source === 'Harem' && !prices.manual ? ' (Harem 18 ayar yayınlamıyor; has fiyatının %75\'i alınır)' : ''}
           </p>
         )}
         <label className="block text-xs text-neutral-500">
