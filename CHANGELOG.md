@@ -3,6 +3,9 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.3.1 — 30 Aralık 2026
+- Yanlışlıkla ödendi işaretlenen ve biten borç, Borçlar listesindeki yeşil işarete dokunarak geri alınabilir
+
 ## 2.3.0 — 30 Aralık 2026
 - Birikim: Harem alış fiyatı artık sunucudan değil, doğrudan telefondan istenir (Harem sunucumuzu engelliyor)
 - Harem otomatik vermezse alış fiyatları elle yazılabilir; yalnızca elindeki türler sorulur, iki telefonda da görünür

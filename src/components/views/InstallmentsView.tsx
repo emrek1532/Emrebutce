@@ -328,7 +328,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
               const active = isActive(inst);
               const paid = inst.paidInstallments ?? 0;
               const count = totalOf(inst);
-              const paidNow = isInstallmentPaidThisMonth(inst.id);
+              // Biten borcun son ödemesi hangi aya yazılmış olursa olsun geri alınabilir
+              const paidNow = isInstallmentPaidThisMonth(inst.id) || (!active && transactions.some((t) => t.installmentInfo?.installmentId === inst.id));
               const first = inst.startDate ? new Date(`${inst.startDate}T00:00:00`) : null;
               const due = nextDayOfMonth(inst.paymentDayOfMonth || 1).date;
               const next = first && first > due ? first : due;
@@ -355,7 +356,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                     <button
                       type="button"
                       aria-pressed={paidNow}
-                      aria-label={paidNow ? `${inst.title}: bu ay ödendi, geri al` : `${inst.title}: bu ayı ödendi işaretle`}
+                      aria-label={paidNow ? `${inst.title}: ödendi, geri al` : `${inst.title}: bu ayı ödendi işaretle`}
                       onClick={() => (paidNow ? confirm(`${inst.title} ödemesi geri alınsın mı?`) && undoInstallmentPayment(inst.id) : markInstallmentPaid(inst.id))}
                       className="shrink-0 -my-2 -mr-2 p-2"
                     >
