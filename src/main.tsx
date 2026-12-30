@@ -16,4 +16,13 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   });
 }
 
+// Yayın yenilenince eski ekran dosyaları kalkar: açık kalan uygulama bir kez kendini tazeler
+window.addEventListener('vite:preloadError', (e) => {
+  const last = Number(sessionStorage.getItem('cebim_reload') || 0);
+  if (Date.now() - last < 30000) return;
+  e.preventDefault();
+  sessionStorage.setItem('cebim_reload', String(Date.now()));
+  window.location.reload();
+});
+
 createRoot(document.getElementById('root')!).render(<App />);

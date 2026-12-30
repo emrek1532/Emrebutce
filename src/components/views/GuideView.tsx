@@ -56,7 +56,7 @@ const Go: React.FC<{ tab: Parameters<typeof setActiveTab>[0]; children: React.Re
 
 export const GuideView: React.FC = () => (
   <div className="space-y-3 max-w-3xl">
-    <div className="rounded-2xl p-5 text-white bg-gradient-to-br from-sky-500 to-indigo-700 shadow-sm">
+    <div className="rounded-2xl p-5 text-white bg-sky-900 shadow-sm">
       <p className="flex items-center gap-2 text-lg font-extrabold">
         <BookOpen className="w-5 h-5" /> Cebim nasıl kullanılır?
       </p>
@@ -68,10 +68,10 @@ export const GuideView: React.FC = () => (
 
     <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: Plan ekranı" open>
       <ul className="list-disc pl-5 space-y-1.5">
-        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. Üstteki aylara dokunarak ilerisini gör.</li>
+        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. Üstteki sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
         <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
-        <li><b>Ödeme yapınca</b> yanındaki yuvarlağa dokun. Kartta ödediğin tutarı yazarsın. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
-        <li><b>Ne yapmalısın?</b> Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
+        <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
+        <li><b>Ne yapmalısın?</b> Satıra dokununca nedenini görürsün. Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
         <li><b>Tahminler:</b> ekstresi kesilmemiş kartta asgari yaklaşıktır; kalan borca ayda yaklaşık %4 faiz varsayılır ve gelecek aylarda yalnızca asgari ödendiği kabul edilir. Ekstre gelince PDF'i yükle, rakamlar gerçeğe döner.</li>
         <li><b>Günü belli olmayan borç</b> (ör. ustaya): Borçlar → Taksit & Faturalar → Taksit Ekle → "Belirli günü yok".</li>
         <li><b>Harcama:</b> + → tutar → kategori → Kaydet. Eski, detaylı ekranlar için "Sade görünüm"ü kapat (telefonda Diğer, bilgisayarda sol menü).</li>

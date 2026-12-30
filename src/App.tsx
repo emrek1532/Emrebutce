@@ -1,15 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { buildReminders, pushEnabled, syncRemindersIfChanged } from './utils/paymentReminders';
 import { BudgetProvider, useBudget } from './context/BudgetContext';
 import { MobileLayout } from './components/layouts/MobileLayout';
 import { DesktopLayout } from './components/layouts/DesktopLayout';
 import { CloudSyncModal } from './components/modals/CloudSyncModal';
 import { NotificationsDrawer } from './components/modals/NotificationsDrawer';
-import { SharePhoneModal } from './components/modals/SharePhoneModal';
 import { VaultSetupModal } from './components/modals/VaultSetupModal';
 import { AddTransactionModal } from './components/modals/AddTransactionModal';
 import { parseBankSms } from './utils/smsParser';
 import { applyUpdate, useUpdateAvailable } from './utils/appUpdate';
+
+const SharePhoneModal = lazy(() => import('./components/modals/SharePhoneModal').then((m) => ({ default: m.SharePhoneModal })));
 
 // Telefonda bir SMS "Paylaş → Cebim" ile gönderilince adres /?text=... olarak açılır
 const readSharedText = () => {
@@ -100,10 +101,11 @@ const AppContent: React.FC = () => {
         onClose={() => setIsNotificationsOpen(false)}
       />
 
-      <SharePhoneModal
-        isOpen={isShareModalOpen}
-        onClose={() => setIsShareModalOpen(false)}
-      />
+      {isShareModalOpen && (
+        <Suspense fallback={null}>
+          <SharePhoneModal isOpen onClose={() => setIsShareModalOpen(false)} />
+        </Suspense>
+      )}
 
       <VaultSetupModal />
 

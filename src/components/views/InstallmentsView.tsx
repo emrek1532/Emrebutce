@@ -49,14 +49,14 @@ function isActive(inst: InstallmentDebt) {
 // Banka adına göre kart rengi
 export const bankGradient = (bank: string) => {
   const b = bank.toLocaleLowerCase('tr-TR');
-  if (b.includes('garanti')) return 'from-emerald-500 to-teal-700';
-  if (b.includes('deniz')) return 'from-sky-500 to-blue-800';
-  if (b.includes('yapı') || b.includes('yapi') || b.includes('world')) return 'from-indigo-600 to-slate-900';
-  if (b.includes('iş') || b.includes('is bank') || b.includes('maximum')) return 'from-blue-600 to-indigo-900';
-  if (b.includes('akbank') || b.includes('axess') || b.includes('ziraat') || b.includes('halk')) return 'from-rose-500 to-red-800';
-  if (b.includes('qnb') || b.includes('finans') || b.includes('enpara')) return 'from-violet-500 to-purple-800';
-  if (b.includes('vakıf') || b.includes('vakif')) return 'from-amber-500 to-orange-700';
-  return 'from-slate-600 to-slate-900';
+  if (b.includes('garanti')) return 'from-emerald-800 to-emerald-800';
+  if (b.includes('deniz')) return 'from-blue-800 to-blue-800';
+  if (b.includes('yapı') || b.includes('yapi') || b.includes('world')) return 'from-indigo-900 to-indigo-900';
+  if (b.includes('iş') || b.includes('is bank') || b.includes('maximum')) return 'from-blue-950 to-blue-950';
+  if (b.includes('akbank') || b.includes('axess') || b.includes('ziraat') || b.includes('halk')) return 'from-red-900 to-red-900';
+  if (b.includes('qnb') || b.includes('finans') || b.includes('enpara')) return 'from-violet-900 to-violet-900';
+  if (b.includes('vakıf') || b.includes('vakif')) return 'from-amber-900 to-amber-900';
+  return 'from-neutral-800 to-neutral-800';
 };
 
 export type InstallmentsSection = 'cards' | 'debts' | 'recurring';
@@ -120,15 +120,14 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
             {(
               [
-                ['Bu ay kalan taksit', loadLeft, `aylık ${money(monthlyLoad)}`, 'from-indigo-500 to-violet-600'],
-                ['Bu ay kalan sabit gider', fixedLeft, `aylık ${money(monthlyFixed)}`, 'from-amber-400 to-orange-500'],
-                ['Bu ay kalan toplam', loadLeft + fixedLeft, `ödenen ${money(Math.max(0, monthlyLoad + monthlyFixed - loadLeft - fixedLeft))}`, 'from-slate-700 to-slate-950']
+                ['Bu ay kalan taksit', loadLeft, `aylık ${money(monthlyLoad)}`, 'from-sky-900 to-sky-900'],
+                ['Bu ay kalan sabit gider', fixedLeft, `aylık ${money(monthlyFixed)}`, 'from-sky-800 to-sky-800'],
+                ['Bu ay kalan toplam', loadLeft + fixedLeft, `ödenen ${money(Math.max(0, monthlyLoad + monthlyFixed - loadLeft - fixedLeft))}`, 'from-neutral-800 to-neutral-800']
               ] as const
             ).map(([label, value, sub, g]) => (
               <div key={label} className={`relative overflow-hidden p-3 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br ${g} min-w-0`}>
-                <div className="absolute -right-8 -bottom-10 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
                 <span className="relative text-[11px] sm:text-xs font-medium text-white/85 block leading-tight">{label}</span>
-                <span className="relative text-sm sm:text-2xl font-extrabold font-mono block truncate">{money(value)}</span>
+                <span className="relative text-sm sm:text-2xl font-extrabold font-mono block truncate">{money(Math.round(value))}</span>
                 <span className="relative text-[10px] sm:text-[11px] text-white/75 block truncate">{sub}</span>
               </div>
             ))}
@@ -151,13 +150,11 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:gap-4 order-first">
-            <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br from-rose-500 to-orange-500 min-w-0">
-              <div className="absolute -right-8 -bottom-10 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
+            <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br from-sky-900 to-sky-900 min-w-0">
               <span className="relative text-[11px] sm:text-xs font-medium text-white/80 block">Toplam kart borcu</span>
               <span className="relative text-lg sm:text-2xl font-extrabold font-mono block truncate">{money(totalCardDebt)}</span>
             </div>
-            <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br from-sky-500 to-indigo-600 min-w-0">
-              <div className="absolute -right-8 -bottom-10 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
+            <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br from-sky-800 to-sky-800 min-w-0">
               <span className="relative text-[11px] sm:text-xs font-medium text-white/80 block">Kalan limit</span>
               <span className={`relative text-lg sm:text-2xl font-extrabold font-mono block truncate ${totalAvailable < 0 ? 'text-rose-100' : ''}`}>{money(totalAvailable)}</span>
             </div>
@@ -322,7 +319,6 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                     onKeyDown={(e) => e.key === 'Enter' && setDetailCardId(card.id)}
                     className={`relative overflow-hidden rounded-xl p-4 text-white bg-gradient-to-br ${bankGradient(card.bank)} shadow-sm cursor-pointer transition-transform active:scale-[0.99] hover:shadow-md`}
                   >
-                    <div className="absolute -right-10 -top-12 w-40 h-40 rounded-full bg-white/10 pointer-events-none" />
                     <div className="relative flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <span className="text-[11px] font-bold uppercase tracking-widest text-white/80">{card.bank}</span>
@@ -487,7 +483,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                           </span>
                         </div>
                         <div className="h-2 w-full bg-neutral-100 dark:bg-neutral-800 rounded-full overflow-hidden">
-                          <div className="h-full bg-gradient-to-r from-indigo-500 to-sky-400 rounded-full" style={{ width: `${Math.min(100, (paid / (totalOf(inst) || 1)) * 100)}%` }} />
+                          <div className="h-full bg-gradient-to-r from-sky-600 to-sky-600 rounded-full" style={{ width: `${Math.min(100, (paid / (totalOf(inst) || 1)) * 100)}%` }} />
                         </div>
                       </div>
                     ) : (

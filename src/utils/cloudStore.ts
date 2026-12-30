@@ -11,7 +11,7 @@ export interface EncryptedVaultRecord {
   clientInfo?: string;
 }
 
-import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 export class VaultNotFoundError extends Error {}
 
@@ -21,9 +21,16 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefine
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 // Yalnızca Realtime (anlık "kasa güncellendi" sinyali) için kullanılır; veri RPC ile taşınır.
-const realtimeClient = isSupabaseConfigured
-  ? createClient(SUPABASE_URL!, SUPABASE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
-  : null;
+// Kütüphane büyük olduğu için ekran açıldıktan sonra indirilir.
+let realtimeClient: Promise<SupabaseClient> | null = null;
+const getRealtimeClient = () => {
+  realtimeClient ??= import('@supabase/supabase-js').then(({ createClient }) =>
+    createClient(SUPABASE_URL!, SUPABASE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
+  );
+  // İnmezse bir sonraki bağlantıda yeniden denensin
+  realtimeClient.catch(() => (realtimeClient = null));
+  return realtimeClient;
+};
 
 const NOT_CONFIGURED_MESSAGE =
   'Bulut sunucusu yapılandırılmamış (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY eksik).';
@@ -144,22 +151,23 @@ export interface VaultLiveLink {
 // Aynı kasayı kullanan diğer cihazlardan gelen "güncellendi" sinyallerini dinler.
 // onUpdate, sinyal geldiğinde ve bağlantı (yeniden) kurulduğunda çağrılır (kaçırılan güncellemeler için).
 export function connectVaultLive(vaultId: string, onUpdate: () => void): VaultLiveLink {
-  if (!realtimeClient) {
+  if (!isSupabaseConfigured) {
     return { notifyUpdated: () => {}, close: () => {} };
   }
-  const client = realtimeClient;
+  let client: SupabaseClient | null = null;
   let channel: RealtimeChannel | null = null;
   let closed = false;
 
-  vaultChannelName(vaultId).then((name) => {
+  Promise.all([vaultChannelName(vaultId), getRealtimeClient()]).then(([name, loaded]) => {
     if (closed) return;
+    client = loaded;
     channel = client.channel(name, { config: { broadcast: { self: false } } });
     channel
       .on('broadcast', { event: 'vault-updated' }, () => onUpdate())
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') onUpdate();
       });
-  });
+  }).catch((err) => console.warn('Anlık eşitleme başlatılamadı:', err));
 
   return {
     notifyUpdated: (updatedAt) => {
@@ -169,7 +177,7 @@ export function connectVaultLive(vaultId: string, onUpdate: () => void): VaultLi
     },
     close: () => {
       closed = true;
-      if (channel) client.removeChannel(channel);
+      if (channel && client) client.removeChannel(channel);
     }
   };
 }

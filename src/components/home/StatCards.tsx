@@ -116,16 +116,15 @@ export const StatCards: React.FC = () => {
       {stats.map((s, index) => {
         const featured = index === 0;
         const accents = ['text-white', 'text-emerald-700 dark:text-emerald-300', 'text-rose-700 dark:text-rose-300', 'text-sky-700 dark:text-sky-300'];
-        const surfaces = ['bg-gradient-to-br from-[#07549c] via-[#086bb8] to-[#073d76]', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900'];
+        const surfaces = ['bg-sky-900', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900'];
         return (
           <button
             type="button"
             key={s.label}
             onClick={s.tap}
             title={s.hint}
-            className={`group relative flex flex-col justify-between overflow-hidden text-left rounded-[1.35rem] p-3.5 sm:p-5 border min-h-[8.5rem] sm:min-h-[10rem] transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] ${surfaces[index]} ${featured ? 'border-blue-700 shadow-lg shadow-blue-900/15' : 'border-neutral-200 dark:border-neutral-800 shadow-sm'}`}
+            className={`group relative flex flex-col justify-between overflow-hidden text-left rounded-[1.35rem] p-3.5 sm:p-5 border min-h-[8.5rem] sm:min-h-[10rem] transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] ${surfaces[index]} ${featured ? 'border-sky-900' : 'border-neutral-200 dark:border-neutral-800 shadow-sm'}`}
           >
-            {featured && <div className="absolute -right-12 -top-16 h-40 w-40 rounded-full border-[24px] border-white/10 pointer-events-none" />}
             <div className="relative flex items-start justify-between gap-2">
               <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${featured ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-neutral-800 ' + accents[index]}`}>{s.icon}</span>
               {s.change !== null && s.change !== 0 && Math.abs(s.change) < 1000 && (
@@ -135,11 +134,11 @@ export const StatCards: React.FC = () => {
               )}
             </div>
             <div className="relative mt-4 min-w-0">
-              <span className={`block text-[11px] sm:text-xs font-semibold ${featured ? 'text-blue-100' : 'text-neutral-500 dark:text-neutral-400'}`}>{s.label}</span>
+              <span className={`block text-[11px] sm:text-xs font-semibold ${featured ? 'text-sky-100' : 'text-neutral-500 dark:text-neutral-400'}`}>{s.label}</span>
               <span className={`block mt-1 text-[clamp(0.95rem,1.7vw,1.5rem)] font-extrabold tracking-tight tabular-nums break-words leading-tight ${featured ? 'text-white' : 'text-neutral-900 dark:text-white'}`}>
                 {s.sign && s.value > 0 ? '+' : ''}{money(s.value)}
               </span>
-              {s.sub && <span className={`mt-1.5 block text-[10px] sm:text-xs leading-snug ${featured ? 'text-blue-100/85' : 'text-neutral-500 dark:text-neutral-400'}`}>{s.sub}</span>}
+              {s.sub && <span className={`mt-1.5 block text-[10px] sm:text-xs leading-snug ${featured ? 'text-sky-100/85' : 'text-neutral-500 dark:text-neutral-400'}`}>{s.sub}</span>}
             </div>
           </button>
         );

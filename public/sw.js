@@ -1,5 +1,5 @@
 // Cebim PWA Service Worker
-const CACHE_NAME = 'cebim-v1.1.0';
+const CACHE_NAME = 'cebim-v2.1.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -39,6 +39,26 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // Ignore non-GET or chrome-extension requests
   if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+    return;
+  }
+
+  // Adında sürüm izi olan dosyalar hiç değişmez: önce telefondaki kopya (anında açılış)
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(event.request).then(
+        (hit) =>
+          hit ||
+          fetch(event.request).then((res) => {
+            // Silinmiş dosya yerine index.html dönebilir; onu saklama
+            if (res.status === 200 && !(res.headers.get('content-type') || '').includes('text/html')) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+            return res;
+          })
+      )
+    );
     return;
   }
 

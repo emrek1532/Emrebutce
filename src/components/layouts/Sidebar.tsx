@@ -25,15 +25,15 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
   const item = (active: boolean) =>
     `w-full flex items-center justify-center xl:justify-start gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-colors ${
       active
-        ? 'bg-gradient-to-r from-[#116bc7] to-[#1687ed] text-white shadow-md shadow-blue-950/25'
-        : 'text-blue-100 dark:text-blue-100 hover:bg-white/10 hover:text-white'
+        ? 'bg-lime-300 text-sky-950'
+        : 'text-sky-100 hover:bg-white/10 hover:text-white'
     }`;
-  const syncColor = syncConfig.status === 'error' ? 'text-rose-500' : syncConfig.status === 'syncing' ? 'text-amber-500 animate-pulse' : 'text-sky-600 dark:text-sky-400';
+  const syncColor = syncConfig.status === 'error' ? 'text-rose-500' : syncConfig.status === 'syncing' ? 'text-amber-500 animate-pulse' : 'text-lime-300';
 
   return (
-    <aside className="sticky top-0 h-screen overflow-y-auto shrink-0 w-[4.75rem] xl:w-60 flex flex-col border-r border-[#07365c] bg-gradient-to-b from-[#06355f] via-[#07315a] to-[#052747] text-white px-2.5 xl:px-4 py-5">
+    <aside className="sticky top-0 h-screen overflow-y-auto shrink-0 w-[4.75rem] xl:w-60 flex flex-col bg-sky-900 text-white px-2.5 xl:px-4 py-5">
       <button type="button" onClick={() => setActiveTab('overview')} className="flex flex-col items-center gap-2 mb-8">
-        <div className="w-12 h-12 xl:w-16 xl:h-16 rounded-2xl bg-gradient-to-br from-[#1687ee] to-[#0951a3] text-white flex items-center justify-center shadow-lg shadow-sky-500/30">
+        <div className="w-12 h-12 xl:w-16 xl:h-16 rounded-2xl bg-lime-300 text-sky-950 flex items-center justify-center">
           <Wallet className="w-6 h-6 xl:w-8 xl:h-8" />
         </div>
         <span className="hidden xl:block text-2xl font-extrabold tracking-tight text-white">Cebim</span>
@@ -65,7 +65,7 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
           <span className="hidden xl:inline">Kullanım Kılavuzu</span>
         </button>
         <button type="button" role="switch" aria-checked={simple} title={simple ? 'Sade görünüm açık' : 'Sade görünüm kapalı'} onClick={() => setSimpleMode(!simple)} className={item(false)}>
-          <Feather className={`w-5 h-5 shrink-0 ${simple ? 'text-emerald-400' : ''}`} />
+          <Feather className={`w-5 h-5 shrink-0 ${simple ? 'text-lime-300' : ''}`} />
           <span className="hidden xl:inline">Sade görünüm: {simple ? 'açık' : 'kapalı'}</span>
         </button>
         <button type="button" title="Telefona bağla" onClick={onOpenShare} className={`${item(false)} ${simple ? '' : 'xl:hidden'}`}>
@@ -75,14 +75,13 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
       </div>
 
       <div className={`hidden ${simple ? '' : 'xl:block'} shrink-0 mt-auto relative overflow-hidden rounded-2xl p-4 bg-white/10 border border-white/15`}>
-        <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-sky-200/50 dark:bg-sky-800/30" />
-        <Smartphone className="relative w-6 h-6 text-sky-600 mb-2" />
+        <Smartphone className="relative w-6 h-6 text-lime-300 mb-2" />
         <p className="relative text-sm font-bold text-white leading-snug">Telefonunda da kullan</p>
-        <p className="relative text-[11px] text-blue-100/80 mt-1">Linki paylaş, eşinle aynı bütçeyi gör.</p>
+        <p className="relative text-[11px] text-sky-100/80 mt-1">Linki paylaş, eşinle aynı bütçeyi gör.</p>
         <button
           type="button"
           onClick={onOpenShare}
-          className="relative mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold"
+          className="relative mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-lime-300 hover:bg-lime-200 text-sky-950 text-xs font-semibold"
         >
           Bağla <ArrowRight className="w-3.5 h-3.5" />
         </button>
@@ -96,7 +95,7 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
           } else if (live) alert(`Güncelsin: v${APP_VERSION}`);
           else if (confirm('Sürüm kontrol edilemedi. Önbelleği temizleyip yeniden yüklensin mi?')) applyUpdate();
         }}
-        className={`mt-auto ${simple ? '' : 'xl:mt-3'} pt-3 text-center text-[10px] font-medium text-blue-100/70 hover:text-white`}
+        className={`mt-auto ${simple ? '' : 'xl:mt-3'} pt-3 text-center text-[10px] font-medium text-sky-100/80 hover:text-white`}
         title="Güncellemeleri denetle"
       >
         <span className="hidden xl:inline">Cebim </span>v{APP_VERSION}

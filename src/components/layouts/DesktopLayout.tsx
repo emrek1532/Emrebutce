@@ -1,14 +1,10 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Transaction } from '../../types/budget';
 import { FilterBar } from '../common/FilterBar';
 import { TransactionTable } from '../common/TransactionTable';
-import { GoalsView } from '../views/GoalsView';
-import { GuideView } from '../views/GuideView';
-import { InstallmentsView } from '../views/InstallmentsView';
 import { OverviewPanel } from '../common/OverviewPanel';
 import { TxHeader } from '../common/TxHeader';
-import { ChartsPanel } from '../common/ChartsPanel';
 import { AskBox } from '../common/AskBox';
 import { StatCards } from '../home/StatCards';
 import { MonthSelect } from '../home/MonthSelect';
@@ -16,6 +12,8 @@ import { AddTransactionModal } from '../modals/AddTransactionModal';
 import { Sidebar } from './Sidebar';
 import { TABS, useActiveTab } from '../../utils/activeTab';
 import { Bell, Download, Moon, Plus, Sparkles, Sun } from 'lucide-react';
+
+import { ChartsPanel, GoalsView, GuideView, InstallmentsView } from './lazyViews';
 
 interface Props {
   onOpenSync: () => void;
@@ -60,7 +58,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
         <header className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {activeTab === 'overview' && (
-              <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-950 text-sky-700 dark:text-sky-200 flex items-center justify-center text-lg font-extrabold shrink-0">
+              <div className="w-12 h-12 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-200 flex items-center justify-center text-lg font-extrabold shrink-0">
                 {(name || 'C').charAt(0)}
               </div>
             )}
@@ -101,7 +99,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
                 setEditingTx(null);
                 setIsAddTxOpen(true);
               }}
-              className="h-10 flex items-center gap-2 px-4 rounded-xl bg-gradient-to-r from-[#096ac7] to-[#147ee5] hover:from-[#0758a6] hover:to-[#096ac7] text-white text-sm font-semibold shadow-sm"
+              className="h-10 flex items-center gap-2 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span className="hidden md:inline">Yeni İşlem</span>
@@ -121,6 +119,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
         </header>
 
         <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+          <Suspense fallback={<div className="h-40 rounded-3xl bg-neutral-100 dark:bg-neutral-900" aria-busy="true" />}>
           {activeTab === 'overview' && <OverviewPanel onEditTx={edit} />}
 
           {activeTab === 'transactions' && (
@@ -147,6 +146,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
           {activeTab === 'cards' && <InstallmentsView section="cards" />}
           {activeTab === 'goals' && <GoalsView />}
           {activeTab === 'guide' && <GuideView />}
+          </Suspense>
         </main>
       </div>
 

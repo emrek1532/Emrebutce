@@ -58,7 +58,7 @@ export const GoalsView: React.FC = () => {
               </div>
               <div className="flex items-center gap-3">
                 <div className="h-2.5 flex-1 bg-neutral-100 dark:bg-neutral-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-sky-500 to-indigo-600 rounded-full" style={{ width: `${overallPercent}%` }} />
+                  <div className="h-full bg-gradient-to-r from-sky-600 to-sky-600 rounded-full" style={{ width: `${overallPercent}%` }} />
                 </div>
                 <span className="text-sm font-bold font-mono text-sky-600 dark:text-sky-400">%{overallPercent}</span>
               </div>
