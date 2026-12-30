@@ -116,14 +116,14 @@ export const StatCards: React.FC = () => {
       {stats.map((s, index) => {
         const featured = index === 0;
         const accents = ['text-white', 'text-emerald-700 dark:text-emerald-300', 'text-rose-700 dark:text-rose-300', 'text-sky-700 dark:text-sky-300'];
-        const surfaces = ['bg-sky-900', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900'];
+        const surfaces = ['bg-sky-700', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900', 'bg-white dark:bg-neutral-900'];
         return (
           <button
             type="button"
             key={s.label}
             onClick={s.tap}
             title={s.hint}
-            className={`group relative flex flex-col justify-between overflow-hidden text-left rounded-[1.35rem] p-3.5 sm:p-5 border min-h-[8.5rem] sm:min-h-[10rem] transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] ${surfaces[index]} ${featured ? 'border-sky-900' : 'border-neutral-200 dark:border-neutral-800 shadow-sm'}`}
+            className={`group relative flex flex-col justify-between overflow-hidden text-left rounded-[1.35rem] p-3.5 sm:p-5 border min-h-[8.5rem] sm:min-h-[10rem] transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] ${surfaces[index]} ${featured ? 'border-sky-700' : 'border-neutral-200 dark:border-neutral-800 shadow-sm'}`}
           >
             <div className="relative flex items-start justify-between gap-2">
               <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${featured ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-neutral-800 ' + accents[index]}`}>{s.icon}</span>

@@ -4,7 +4,8 @@ import type { AssetHolding, AssetKind, AssetSnapshot } from '../../types/budget'
 import { ASSET_LABELS, cachedPrices, fetchPrices, pickPrices, PriceSnapshot, unitPrice } from '../../utils/assetPrices';
 import { amountToRaw, readAmount, showAmount } from '../../utils/amountInput';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
-import { Coins, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { AssetBadge, assetSurface } from '../common/AssetBadge';
+import { Plus, RefreshCw, X } from 'lucide-react';
 
 const KIND_ORDER: AssetKind[] = ['ayar22', 'ayar14', 'ayar18', 'has', 'ceyrek', 'yarim', 'tam', 'ata', 'gremse', 'ata5', 'gumus', 'USD', 'EUR', 'GBP', 'TRY'];
 
@@ -67,107 +68,87 @@ export const AssetsSection: React.FC = () => {
       : priced.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }));
   const priceKinds = KIND_ORDER.filter((k) => k !== 'TRY' && assets.some((a) => a.kind === k));
 
+  const groups = (
+    [
+      ['Altın', byGroup('altin'), 'bg-amber-400'],
+      ['Döviz', byGroup('doviz'), 'bg-blue-500'],
+      ['TL', byGroup('tl'), 'bg-red-500']
+    ] as const
+  ).filter(([, v]) => v > 0);
+  const whole = (tl: number) => money(Math.round(tl));
+
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-          <Coins className="w-4 h-4 text-amber-500" /> Varlıklarım
-        </h3>
-        <button
-          type="button"
-          onClick={() => setEditing('new')}
-          className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white"
-        >
-          <Plus className="w-4 h-4" /> Varlık Ekle
+    <section className="space-y-3 text-neutral-900 dark:text-neutral-100">
+      {rows.length > 0 && (
+        <div className="rounded-3xl bg-sky-100 dark:bg-sky-900 text-sky-950 dark:text-white p-5">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-sky-800 dark:text-sky-100">Birikimim</span>
+            <button type="button" onClick={() => refresh(true)} title="Fiyatları yenile" className="-my-2 min-h-11 flex items-center gap-1.5 font-semibold text-sky-800 dark:text-sky-100">
+              {prices ? `${prices.source} alış · ${priceTime}${prices.manual ? ' (elle)' : ''}` : 'Fiyat yok'}
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+          <p className="mt-2 text-5xl font-extrabold tracking-tighter tabular-nums">{whole(total)}</p>
+          {groups.length > 0 && (
+            <>
+              <div className="mt-4 h-3 flex gap-0.5 rounded-full overflow-hidden" aria-hidden="true">
+                {groups.map(([label, v, color]) => (
+                  <span key={label} className={color} style={{ width: `${(v / total) * 100}%` }} />
+                ))}
+              </div>
+              <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                {groups.map(([label, v, color]) => (
+                  <span key={label} className="flex items-center gap-1.5">
+                    <i className={`w-2.5 h-2.5 rounded-full ${color}`} /> {label} <b>{whole(v)}</b>
+                  </span>
+                ))}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      {rows.length === 0 && (
+        <p className="p-5 rounded-3xl bg-white dark:bg-neutral-900 text-sm text-neutral-600 dark:text-neutral-400">
+          Elindeki altını (ör. 22 ayar 50 gr, 3 çeyrek), dövizi ve TL birikimini ekle; değeri güncel alış fiyatıyla hesaplanır.
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+        {rows.map(({ a, price, value }) => (
+          <button key={a.id} type="button" onClick={() => setEditing(a)} aria-label={`${ASSET_LABELS[a.kind].label} ${amountText(a)}: düzenle`} className={`rounded-3xl p-4 text-left flex flex-col ${assetSurface(a.kind)}`}>
+            <span className="flex items-center gap-2.5">
+              <AssetBadge kind={a.kind} />
+              <span className="text-lg font-bold leading-tight tabular-nums">{amountText(a)}</span>
+            </span>
+            <span className="mt-3 text-sm leading-snug text-neutral-700 dark:text-neutral-300">{a.note || ASSET_LABELS[a.kind].label}</span>
+            <span className="mt-auto pt-1 text-xl font-extrabold tracking-tight tabular-nums">{value === null ? 'fiyat yok' : whole(value)}</span>
+            {a.kind !== 'TRY' && price !== null && (
+              <span className="text-xs text-neutral-600 dark:text-neutral-400 tabular-nums">
+                1 {ASSET_LABELS[a.kind].unit} = {money(price)}
+              </span>
+            )}
+          </button>
+        ))}
+        <button type="button" onClick={() => setEditing('new')} className="min-h-32 rounded-3xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 flex flex-col items-center justify-center gap-2 text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+          <Plus className="w-6 h-6" /> Varlık Ekle
         </button>
       </div>
 
-      {rows.length > 0 && (
-      <div className="p-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
-        <div className="relative overflow-hidden rounded-xl p-4 text-white bg-gradient-to-br from-sky-900 to-sky-900 shadow-sm">
-        <div className="relative flex items-start justify-between gap-3">
-          <div>
-            <span className="text-xs font-medium text-white/85">Toplam değer</span>
-            <div className="text-3xl font-extrabold font-mono tracking-tight">{money(Math.round(total))}</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => refresh(true)}
-            title="Fiyatları yenile"
-            className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {prices ? `${prices.source} alış · ${priceTime}${prices.manual ? ' (elle)' : ''}` : 'Fiyat yok'}
-          </button>
-        </div>
-        <div className="relative grid grid-cols-3 gap-2 mt-4 text-[11px]">
-          {(
-            [
-              ['Altın', 'altin'],
-              ['Döviz', 'doviz'],
-              ['TL', 'tl']
-            ] as const
-          ).map(([label, g]) => (
-            <div key={g} className="rounded-xl bg-white/15 px-3 py-2 min-w-0">
-              <span className="text-white/80 block">{label}</span>
-              <span className="font-mono font-bold text-sm block truncate">{money(Math.round(byGroup(g)))}</span>
-            </div>
-          ))}
-        </div>
-        </div>
-        <div className="px-2">
-        <AssetHistoryChart history={assetHistory} money={money} />
-        {!loading && priceKinds.length > 0 && prices?.source !== 'Harem' && (
-          <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-            {prices ? 'Harem şu an fiyat vermiyor; Truncgil alış fiyatı kullanılıyor. Harem gelince kendiliğinden ona geçer.' : 'Fiyat şu an alınamadı; altın ve döviz toplama katılmadı.'}
+      {priceKinds.length > 0 && (
+        <div className="rounded-3xl bg-white dark:bg-neutral-900 px-5 py-3 flex items-center justify-between gap-3">
+          <p className="text-xs text-neutral-600 dark:text-neutral-400">
+            {loading ? 'Fiyatlar alınıyor…' : !prices ? 'Fiyat alınamadı; altın ve döviz toplama katılmadı.' : prices.source === 'Harem' ? 'Harem alış fiyatı kullanılıyor.' : 'Harem fiyat vermiyor, Truncgil alış fiyatı kullanılıyor.'}
           </p>
-        )}
-        {priceKinds.length > 0 && (
-          <button type="button" onClick={() => setTyping(true)} className="my-2 w-full min-h-11 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-sm font-semibold">
-            Harem fiyatını elle yaz
+          <button type="button" onClick={() => setTyping(true)} aria-label="Harem fiyatını elle yaz" className="shrink-0 min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
+            Elle yaz
           </button>
-        )}
         </div>
-      </div>
-
       )}
 
-      {rows.length === 0 ? (
-        <p className="p-4 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 text-xs text-neutral-500 text-center">
-          Elinizdeki altını (ör. 22 ayar 50 gr, 3 çeyrek), dövizi ve TL birikimini ekleyin; değeri güncel alış fiyatıyla hesaplanır.
-        </p>
-      ) : (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs divide-y divide-neutral-100 dark:divide-neutral-800">
-          {rows.map(({ a, price, value }) => (
-            <div key={a.id} className="px-4 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">
-                  {ASSET_LABELS[a.kind].label} · {amountText(a)}
-                </div>
-                <div className="text-[11px] text-neutral-500 truncate">
-                  {a.member}
-                  {a.kind !== 'TRY' && price !== null ? ` · birim ${money(price)}` : ''}
-                  {a.note ? ` · ${a.note}` : ''}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-sm font-bold font-mono text-amber-700 dark:text-amber-400">
-                  {value === null ? '—' : money(value)}
-                </span>
-                <button type="button" title="Düzenle" onClick={() => setEditing(a)} className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700">
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Sil"
-                  onClick={() => window.confirm(`${ASSET_LABELS[a.kind].label} silinsin mi?`) && deleteAsset(a.id)}
-                  className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
+      {rows.length > 0 && assetHistory.length > 1 && (
+        <div className="rounded-3xl bg-white dark:bg-neutral-900 px-5 pt-2 pb-4">
+          <AssetHistoryChart history={assetHistory} money={whole} />
         </div>
       )}
 
@@ -189,6 +170,11 @@ export const AssetsSection: React.FC = () => {
           members={familyMembers.map((m) => m.name)}
           prices={prices}
           onClose={() => setEditing(null)}
+          onDelete={(a) => {
+            if (!window.confirm(`${ASSET_LABELS[a.kind].label} silinsin mi?`)) return;
+            deleteAsset(a.id);
+            setEditing(null);
+          }}
           onSave={(a) => {
             saveAsset(a);
             setEditing(null);
@@ -202,9 +188,6 @@ export const AssetsSection: React.FC = () => {
 // Toplam birikim değerinin zaman içindeki değişimi (günlük kayıtlardan çizgi)
 const AssetHistoryChart: React.FC<{ history: AssetSnapshot[]; money: (tl: number) => string }> = ({ history, money }) => {
   const points = history.slice(-180);
-  if (points.length < 2) {
-    return <p className="mt-3 text-[11px] text-neutral-500">Değer geçmişi her gün kaydedilir; grafik yarından itibaren görünür.</p>;
-  }
   const last = points[points.length - 1];
   const target = new Date(last.id);
   target.setDate(target.getDate() - 30);
@@ -220,7 +203,7 @@ const AssetHistoryChart: React.FC<{ history: AssetSnapshot[]; money: (tl: number
   const up = change >= 0;
   const fmtDate = (id: string) => id.split('-').reverse().slice(0, 2).join('.');
   return (
-    <div className="mt-3 pt-3 border-t border-amber-200/70 dark:border-amber-900/60">
+    <div className="mt-2">
       <div className="flex items-center justify-between text-[11px]">
         <span className="text-neutral-500">
           {fmtDate(monthAgo.id)} → {fmtDate(last.id)}
@@ -231,7 +214,7 @@ const AssetHistoryChart: React.FC<{ history: AssetSnapshot[]; money: (tl: number
         </span>
       </div>
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-12 mt-1" role="img" aria-label="Birikim değeri geçmişi">
-        <path d={path} fill="none" stroke={up ? '#218463' : '#e11d48'} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path d={path} fill="none" stroke={up ? 'var(--color-sky-500)' : '#e11d48'} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );
@@ -305,8 +288,9 @@ const AssetModal: React.FC<{
   members: string[];
   prices: PriceSnapshot | null;
   onClose: () => void;
+  onDelete: (a: AssetHolding) => void;
   onSave: (a: Omit<AssetHolding, 'id' | 'updatedAt'> & { id?: string }) => void;
-}> = ({ asset, members, prices, onClose, onSave }) => {
+}> = ({ asset, members, prices, onClose, onDelete, onSave }) => {
   const [kind, setKind] = useState<AssetKind>(asset?.kind ?? 'ayar22');
   const [amount, setAmount] = useState(asset ? String(asset.amount).replace('.', ',') : '');
   const [member, setMember] = useState(asset?.member ?? members[0] ?? 'Ortak');
@@ -323,7 +307,7 @@ const AssetModal: React.FC<{
           if (!(value > 0)) return alert('Geçerli bir miktar girin.');
           onSave({ id: asset?.id, kind, amount: value, member, note: note.trim() || undefined });
         }}
-        className="w-full max-w-sm bg-white dark:bg-neutral-900 rounded-2xl p-5 space-y-3 shadow-2xl"
+        className="w-full max-w-sm max-h-full overflow-y-auto bg-white dark:bg-neutral-900 rounded-3xl p-5 space-y-3 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h4 className="font-semibold text-neutral-900 dark:text-neutral-100">{asset ? 'Birikimi düzenle' : 'Birikim ekle'}</h4>
@@ -353,7 +337,7 @@ const AssetModal: React.FC<{
         </label>
         <label className="block text-xs text-neutral-500">
           Miktar ({ASSET_LABELS[kind].unit})
-          <input className={input} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Ör: 50" autoFocus />
+          <input className={input} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Ör: 50" autoFocus={!asset} />
         </label>
         {kind !== 'TRY' && (
           <p className="text-[11px] text-neutral-500">
@@ -376,9 +360,16 @@ const AssetModal: React.FC<{
           Not (isteğe bağlı)
           <input className={input} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ör: bilezik, kasada" />
         </label>
-        <button type="submit" className="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">
-          Kaydet
-        </button>
+        <div className="flex gap-2 pt-1">
+          {asset && (
+            <button type="button" onClick={() => onDelete(asset)} className="h-12 px-5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold">
+              Sil
+            </button>
+          )}
+          <button type="submit" className="flex-1 h-12 rounded-2xl bg-lime-300 text-sky-950 font-bold">
+            Kaydet
+          </button>
+        </div>
       </form>
     </div>
   );

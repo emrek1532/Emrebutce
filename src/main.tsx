@@ -2,7 +2,9 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { trackViewport } from './utils/viewport';
+import { applyPalette, readPalette } from './utils/palette';
 
+applyPalette(readPalette());
 trackViewport();
 
 // Register Service Worker for PWA installability in Chrome / Android

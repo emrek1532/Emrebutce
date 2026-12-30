@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.5.0 — 30 Aralık 2026
+- Birikim yenilendi: her varlık kendi simgesiyle renkli kutuda; dokununca düzenlenir ya da silinir
+- Açık renkli yeni görünüm ve renk seçimi (Diğer → Renk: mavi, yeşil, mor)
+- Plan sadeleşti: kalan para, sıradaki ödeme ve tek öneri; kartlar ikili küçük kutularda, aynı kişiye olan taksitler tek satırda
+
 ## 2.4.0 — 30 Aralık 2026
 - Birikim: Harem fiyat vermediği sürece Truncgil alış fiyatı kullanılır, Harem gelince kendiliğinden ona geçilir; kaynağın adı ekranda yazar
 - Elle yazılan Harem fiyatı yazıldığı gün geçerlidir

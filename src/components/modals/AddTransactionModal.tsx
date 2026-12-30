@@ -261,7 +261,7 @@ export const AddTransactionModal: React.FC<Props> = ({
                   type="button"
                   aria-pressed={type === t}
                   onClick={() => selectType(t)}
-                  className={`h-10 px-4 rounded-full font-bold ${type === t ? 'bg-sky-900 text-white' : 'text-neutral-600 dark:text-neutral-400'}`}
+                  className={`h-10 px-4 rounded-full font-bold ${type === t ? 'bg-sky-700 text-white' : 'text-neutral-600 dark:text-neutral-400'}`}
                 >
                   {label}
                 </button>
