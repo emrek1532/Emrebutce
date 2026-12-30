@@ -6,7 +6,9 @@ import { ASSET_LABELS, cachedPrices, fetchPrices, pickPrices, PriceSnapshot, uni
 import { amountToRaw, readAmount, showAmount } from '../../utils/amountInput';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
 import { AssetBadge, assetSurface } from '../common/AssetBadge';
-import { Plus, RefreshCw, X } from 'lucide-react';
+import { budgetMonthOf } from '../../utils/budgetMonth';
+import { monthLabel } from '../common/MonthSwitcher';
+import { Plus, RefreshCw, Trash2, X } from 'lucide-react';
 
 const KIND_ORDER: AssetKind[] = ['ayar22', 'ayar14', 'ayar18', 'has', 'ceyrek', 'yarim', 'tam', 'ata', 'gremse', 'ata5', 'gumus', 'USD', 'EUR', 'GBP', 'TRY'];
 
@@ -18,7 +20,7 @@ const amountText = (a: AssetHolding) => {
 
 // Birikim sekmesinde elde tutulan altın, döviz ve TL birikimleri (Harem Altın alış fiyatıyla)
 export const AssetsSection: React.FC = () => {
-  const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot, planSettings, setPlanSettings } = useBudget();
+  const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot, planSettings, setPlanSettings, transactions, updateTransaction, deleteTransaction } = useBudget();
   const [harem, setHarem] = useState<PriceSnapshot | null>(() => cachedPrices('Harem'));
   const [truncgil, setTruncgil] = useState<PriceSnapshot | null>(() => cachedPrices('Truncgil'));
   const prices = useMemo(() => pickPrices(harem, truncgil, planSettings.manualPrices), [harem, truncgil, planSettings.manualPrices]);
@@ -49,7 +51,11 @@ export const AssetsSection: React.FC = () => {
         }),
     [assets, prices]
   );
-  const total = rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
+  // Plan'dan ya da + ile ayrılan paralar (hedefe yazılanlar hedefte görünür)
+  const aside = useMemo(() => transactions.filter((t) => t.type === 'saving' && !t.goalId).sort((a, b) => b.date.localeCompare(a.date)), [transactions]);
+  const asideTotal = aside.reduce((sum, t) => sum + (t.turnedToAsset ? 0 : convertCurrency(t.amount, t.currency, 'TRY')), 0);
+  const [showAllAside, setShowAllAside] = useState(false);
+  const total = asideTotal + rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
   const byGroup = (g: 'altin' | 'doviz' | 'tl') =>
     rows.filter((r) => ASSET_LABELS[r.a.kind].group === g).reduce((s, r) => s + (r.value ?? 0), 0);
   const money = (tl: number) => formatCurrency(convertCurrency(tl, 'TRY', currency), currency);
@@ -58,7 +64,7 @@ export const AssetsSection: React.FC = () => {
   const allPriced = rows.every((r) => r.value !== null);
   useEffect(() => {
     const today = !!prices && new Date(prices.updatedAt).toDateString() === new Date().toDateString();
-    if (today && allPriced && assets.length > 0) recordAssetSnapshot(total);
+    if (today && allPriced && (assets.length > 0 || asideTotal > 0)) recordAssetSnapshot(total);
   }, [total, prices, allPriced, assets.length]);
 
   const priced = prices && new Date(prices.updatedAt);
@@ -73,14 +79,14 @@ export const AssetsSection: React.FC = () => {
     [
       ['Altın', byGroup('altin'), 'bg-amber-400'],
       ['Döviz', byGroup('doviz'), 'bg-sky-300'],
-      ['TL', byGroup('tl'), 'bg-red-500']
+      ['TL', byGroup('tl') + asideTotal, 'bg-lime-300']
     ] as const
   ).filter(([, v]) => v > 0);
   const whole = (tl: number) => money(Math.round(tl));
 
   return (
     <section className="space-y-3 text-neutral-900 dark:text-neutral-100">
-      {rows.length > 0 && (
+      {(rows.length > 0 || asideTotal > 0) && (
         <div className="hero rounded-3xl text-white p-5">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="text-sky-100">Birikimim</span>
@@ -135,6 +141,56 @@ export const AssetsSection: React.FC = () => {
           <Plus className="w-6 h-6" /> Varlık Ekle
         </button>
       </div>
+
+      {aside.length > 0 && (
+        <section className="rounded-3xl bg-white dark:bg-neutral-900 px-5 py-4" aria-label="Ayırdığım para">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-lg font-bold">Ayırdığım para</h3>
+            <span className="font-bold tabular-nums">{whole(asideTotal)}</span>
+          </div>
+          <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
+            {(showAllAside ? aside : aside.slice(0, 5)).map((t) => {
+              const amount = whole(convertCurrency(t.amount, t.currency, 'TRY'));
+              return (
+                <li key={t.id} className="py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold leading-snug">{t.description || 'Birikim'}</span>
+                      <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                        {new Date(`${t.date}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} · {monthLabel(budgetMonthOf(t))} bütçesinden
+                      </span>
+                    </span>
+                    <span className={`font-bold tabular-nums ${t.turnedToAsset ? 'text-neutral-400 line-through' : ''}`}>{amount}</span>
+                    <button
+                      type="button"
+                      aria-label={`${amount} birikimi sil`}
+                      onClick={() => window.confirm(`${amount} birikim kaydı silinsin mi? Para Plan'da yeniden boşta görünür.`) && deleteTransaction(t.id)}
+                      className="shrink-0 -my-2 -mr-2 w-11 h-11 flex items-center justify-center text-rose-600 dark:text-rose-400"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateTransaction({ ...t, turnedToAsset: !t.turnedToAsset });
+                      if (!t.turnedToAsset) setEditing('new');
+                    }}
+                    className="min-h-9 text-sm font-semibold text-sky-700 dark:text-sky-300"
+                  >
+                    {t.turnedToAsset ? 'Altın/döviz alındı · geri al' : 'Bununla altın/döviz aldım'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {aside.length > 5 && (
+            <button type="button" aria-expanded={showAllAside} onClick={() => setShowAllAside(!showAllAside)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
+              {showAllAside ? 'Daha az göster' : `Tümünü göster (${aside.length - 5} kayıt daha)`}
+            </button>
+          )}
+        </section>
+      )}
 
       {priceKinds.length > 0 && (
         <div className="rounded-3xl bg-white dark:bg-neutral-900 px-5 py-3 flex items-center justify-between gap-3">

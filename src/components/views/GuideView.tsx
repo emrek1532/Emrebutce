@@ -140,8 +140,8 @@ export const GuideView: React.FC = () => (
       <Row what="Maaş" where="Düzenli gelir olarak bir kez ekle" effect="Her ay günü gelince gelir olarak işlenir. Ay sonunda yatan maaş istersen sonraki aya sayılır." />
       <Row
         what="Birikime para ayırdım"
-        where="+ → Birikim (hedef seç) ya da Akıllı Öneri → Detayları Gör → Ayır"
-        effect="Kalan Bakiye'den düşer, hedefin dolar. Elindeki altın/döviz için Birikim → Varlık Ekle."
+        where="Plan → Birikim → Ayır ya da + → Birikim (istersen hedef seç)"
+        effect="Kalan Bakiye'den düşer, Birikim sekmesinde “Ayırdığım para”ya eklenir (hedef seçtiysen hedefin dolar). Oradan silebilirsin. Parayla altın/döviz aldıysan “Bununla altın/döviz aldım”a dokunup aldığını yaz; iki kez sayılmaz."
       />
       <Row what="Banka SMS'i" where="SMS'i paylaş → Cebim (ya da + → 'Banka SMS'inden doldur')" effect="Tutar, işyeri ve kart otomatik dolar; kontrol edip kaydet." />
     </Section>
