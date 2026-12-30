@@ -235,10 +235,12 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
   const [startDate, setStartDate] = useState(firstOfThisMonth());
   const [notes, setNotes] = useState('');
   const [rate, setRate] = useState('');
+  const [flexible, setFlexible] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setTitle(editInstallment?.title ?? '');
+    setFlexible(!!editInstallment?.flexible);
     setRate(editInstallment?.monthlyInterestRate ? String(editInstallment.monthlyInterestRate).replace('.', ',') : '');
     setCreditor(editInstallment?.creditor ?? '');
     setMember(editInstallment?.member ?? familyMembers[0]?.name ?? 'Ortak');
@@ -263,7 +265,7 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
       alert('Lütfen ad ve geçerli bir aylık tutar girin.');
       return;
     }
-    const total = Math.max(0, Math.round(Number(totalInstallments) || 0)) || undefined;
+    const total = flexible ? 1 : Math.max(0, Math.round(Number(totalInstallments) || 0)) || undefined;
     const paid = Math.max(0, Math.round(Number(paidInstallments) || 0));
     const day = clampDay(paymentDay);
     const inst: Omit<InstallmentDebt, 'id'> = {
@@ -279,6 +281,7 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
       endDate: total ? addMonths(startDate, total - 1, day) : '',
       category: 'Borç & Kredi',
       notes: notes.trim() || undefined,
+      flexible: flexible || undefined,
       monthlyInterestRate: toNumber(rate) > 0 ? toNumber(rate) : undefined
     };
     if (editInstallment?.schedule) {
@@ -304,6 +307,14 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
           <label className={labelClass}>Ne için? *</label>
           <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Örn: Buzdolabı, İhtiyaç kredisi" required />
         </div>
+        {!editInstallment?.schedule && (
+          <label className="flex items-start gap-2 text-xs text-neutral-700 dark:text-neutral-300">
+            <input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} className="mt-0.5" />
+            <span>
+              Belirli günü yok, tek seferde ödenecek (ör. ustaya borç). Tutara borcun tamamını yaz; paran artınca Plan ekranı ödemeni önerir.
+            </span>
+          </label>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={labelClass}>Kart / Banka</label>

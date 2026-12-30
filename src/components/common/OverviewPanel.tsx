@@ -7,7 +7,7 @@ import { BookOpen } from 'lucide-react';
 import { UpcomingPayments } from './UpcomingPayments';
 import { AskBox } from './AskBox';
 import { useSimpleMode } from '../../utils/viewMode';
-import { SimpleHome } from '../home/SimpleHome';
+import { PlanHome } from '../home/PlanHome';
 import { StatCards } from '../home/StatCards';
 import { MonthSelect } from '../home/MonthSelect';
 import { GoalBanner, MonthSummaryCard, RecentCard, SmartTipCard, SpendingCard } from '../home/HomeCards';
@@ -18,7 +18,7 @@ export const OverviewPanel: React.FC<{ onEditTx: (tx: Transaction) => void }> = 
   const simple = useSimpleMode();
   const isCurrent = selectedMonth === monthKeyOf(new Date());
 
-  if (simple) return <SimpleHome onEditTx={onEditTx} />;
+  if (simple) return <PlanHome />;
 
   return (
     <div className="space-y-3 sm:space-y-5">

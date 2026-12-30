@@ -66,13 +66,15 @@ export const GuideView: React.FC = () => (
       </p>
     </div>
 
-    <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: en az uğraşla kullanım" open>
+    <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: Plan ekranı" open>
       <ul className="list-disc pl-5 space-y-1.5">
-        <li><b>Harcama:</b> + → tutarı yaz → kategoriye dokun → Kaydet. Tarih bugün, kart son kullandığın karttır; gelir, taksit, tarih ve kişi "Detay"da.</li>
-        <li><b>Kart harcamalarını tek tek girmek istemiyorsan</b> ayda bir ekstre PDF'ini yükle; yalnızca nakit harcamaları elle gir. Ekstre gelene kadar kart harcamaların uygulamada görünmez.</li>
-        <li><b>Ödemeler</b> (telefonda alt menü): kartlar ile taksit, kredi ve faturalar tek yerde. İşlemler ve Raporlar "Diğer"dedir.</li>
-        <li><b>Eski, detaylı ekranlar</b> için "Sade görünüm"ü kapat (telefonda Diğer, bilgisayarda sol menü). Verilerin değişmez.</li>
-        <li>Aşağıda "Borçlar" denen yer, sade görünümde Ödemeler → Taksit & Faturalar'dır.</li>
+        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. Üstteki aylara dokunarak ilerisini gör.</li>
+        <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
+        <li><b>Ödeme yapınca</b> yanındaki yuvarlağa dokun. Kartta ödediğin tutarı yazarsın. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
+        <li><b>Ne yapmalısın?</b> Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
+        <li><b>Tahminler:</b> ekstresi kesilmemiş kartta asgari yaklaşıktır; kalan borca ayda yaklaşık %4 faiz varsayılır ve gelecek aylarda yalnızca asgari ödendiği kabul edilir. Ekstre gelince PDF'i yükle, rakamlar gerçeğe döner.</li>
+        <li><b>Günü belli olmayan borç</b> (ör. ustaya): Borçlar → Taksit & Faturalar → Taksit Ekle → "Belirli günü yok".</li>
+        <li><b>Harcama:</b> + → tutar → kategori → Kaydet. Eski, detaylı ekranlar için "Sade görünüm"ü kapat (telefonda Diğer, bilgisayarda sol menü).</li>
       </ul>
     </Section>
 
