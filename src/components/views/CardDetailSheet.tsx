@@ -4,7 +4,7 @@ import type { CreditCardAccount } from '../../types/budget';
 import { availableLimitOf, minimumPaymentOf, periodSpendOf, statementDebtOf } from '../../utils/cardStatement';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
 import { celebrate } from '../../utils/celebrate';
-import { FileText, Pencil, X } from 'lucide-react';
+import { FileText, Pencil, Trash2, X } from 'lucide-react';
 
 // Karta dokununca açılan detay: özet, hızlı borç ödeme, ekstre yükleme, düzenleme ve bu kartla yapılan son harcamalar
 export const CardDetailSheet: React.FC<{
@@ -14,7 +14,7 @@ export const CardDetailSheet: React.FC<{
   onEdit: () => void;
   onStatement: () => void;
 }> = ({ card, color, onClose, onEdit, onStatement }) => {
-  const { transactions, payCardDebt } = useBudget();
+  const { transactions, payCardDebt, deleteTransaction } = useBudget();
   const [custom, setCustom] = useState('');
   const money = (v: number) => formatCurrency(v, 'TRY');
   const stmt = statementDebtOf(card);
@@ -25,6 +25,8 @@ export const CardDetailSheet: React.FC<{
     () => transactions.filter((t) => t.cardId === card.id || (t.type === 'expense' && t.description.includes(`(${card.name})`))).slice(0, 20),
     [transactions, card.id, card.name]
   );
+
+  const payments = useMemo(() => transactions.filter((t) => t.paidCardId === card.id).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 5), [transactions, card.id]);
 
   const pay = (amount: number) => {
     if (!(amount > 0)) return;
@@ -137,6 +139,31 @@ export const CardDetailSheet: React.FC<{
               <Pencil className="w-4 h-4" /> Düzenle / limiti eşitle
             </button>
           </div>
+
+          {payments.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Son ödemeler</p>
+              <ul className="divide-y divide-neutral-100 dark:divide-neutral-800 text-sm">
+                {payments.map((t) => {
+                  const amount = money(convertCurrency(t.amount, t.currency, 'TRY'));
+                  return (
+                    <li key={t.id} className="flex items-center gap-3">
+                      <span className="flex-1 text-neutral-600 dark:text-neutral-400">{t.date.split('-').reverse().join('.')}</span>
+                      <span className="font-bold tabular-nums">{amount}</span>
+                      <button
+                        type="button"
+                        aria-label={`${amount} ödemeyi geri al`}
+                        onClick={() => confirm(`${amount} ödeme geri alınsın mı? Kartın borcu yeniden artar.`) && deleteTransaction(t.id)}
+                        className="w-11 h-11 -mr-2 flex items-center justify-center text-rose-600 dark:text-rose-400"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           <div>
             <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-2">Bu kartla son harcamalar</p>

@@ -87,6 +87,23 @@ export function defaultPlanMonth(today = new Date()): string {
   return last - today.getDate() < 2 ? shiftMonthKey(key, 1) : key;
 }
 
+// Ayın son iki gününde girilen kaydın sayılacağı ay (Plan'ın gösterdiği ay); diğer günlerde boş
+export function entryMonth(date: string, today = new Date()): string | undefined {
+  const own = date.slice(0, 7);
+  if (own !== monthKeyOf(today)) return undefined;
+  const plan = defaultPlanMonth(new Date(`${date}T12:00:00`));
+  return plan === own ? undefined : plan;
+}
+
+// Bir ödeme işaretlenince hangi aya yazılır: bu ayın ödenmemişi varsa ona, yoksa planlanan aya
+export function payMonthFor(data: Omit<PlanData, 'livingBudget'>, key: string, today = new Date()): string {
+  const now = monthKeyOf(today);
+  const first = defaultPlanMonth(today);
+  if (first === now) return now;
+  const open = buildMonthPlan({ ...data, livingBudget: 0 }, now, today).items.some((i) => i.key === key && !i.done);
+  return open ? now : first;
+}
+
 const isFlexible = (i: InstallmentDebt) => !!i.flexible;
 export const flexibleDebts = (data: Pick<PlanData, 'installments'>) =>
   data.installments.filter((i) => isFlexible(i) && (i.remainingInstallments ?? 1) > 0).sort((a, b) => a.monthlyAmount - b.monthlyAmount);

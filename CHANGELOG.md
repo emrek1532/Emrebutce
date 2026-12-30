@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.7.2 — 30 Aralık 2026
+- Ay sonunda sonraki aya yazılan kayıtlar artık Tüm işlemler'de bulunur; girerken hangi ayın bütçesine yazılacağı görünür ve seçilir
+- Kart ödemesi kart penceresinden, hedefe eklenen para hedeften geri alınır; silinen düzenli kayıt geri getirilebilir
+- Eski kart harcamasını ya da kart ödemesini düzenlemek kart borcunu artık yanlış değiştirmez
+
 ## 2.7.1 — 30 Aralık 2026
 - Plan'dan ayrılan para artık Birikim sekmesinde "Ayırdığım para" altında görünür, toplama katılır ve oradan silinir
 - Ayrılan parayla altın/döviz alınınca iki kez sayılmaması için "Bununla altın/döviz aldım" düğmesi

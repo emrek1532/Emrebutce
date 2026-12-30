@@ -47,8 +47,9 @@ export function buildReminders(data: {
     // Belirli günü olmayan borç hatırlatılmaz
     if (i.flexible) continue;
     const amount = i.schedule ? i.schedule.find((s) => !s.paid)?.amount ?? 0 : i.monthlyAmount;
-    const paid = data.transactions.some((t) => t.installmentInfo?.installmentId === i.id && budgetMonthOf(t) === month);
-    list.push({ id: `inst-${i.id}`, title: i.title, amount, day: i.paymentDayOfMonth, skipMonth: paid ? month : undefined });
+    // Ay sonunda sonraki ayın taksiti de ödenmiş olabilir: en son ödenen ay hatırlatılmaz
+    const paid = data.transactions.filter((t) => t.installmentInfo?.installmentId === i.id && budgetMonthOf(t) >= month).map(budgetMonthOf).sort().pop();
+    list.push({ id: `inst-${i.id}`, title: i.title, amount, day: i.paymentDayOfMonth, skipMonth: paid });
   }
 
   for (const r of data.recurring) {

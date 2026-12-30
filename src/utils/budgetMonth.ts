@@ -17,13 +17,17 @@ export const isCashExpense = (tx: Pick<Transaction, 'type' | 'paymentMethod' | '
 
 // Kart borcu ödemesi: kartla yapılmış harcamaların parası. Nakit akışında gider sayılır (para o gün hesaptan çıkar),
 // ama "neye harcadım" dağılımlarında sayılmaz; yoksa aynı harcama hem alışverişte hem kart ödemesinde iki kez görünür.
-export const isCardPayment = (tx: Pick<Transaction, 'type' | 'description'>) =>
-  tx.type === 'expense' && /kart borcu ödemesi|kart ödemesi|ekstre ödemesi/i.test(tx.description);
+export const isCardPayment = (tx: Pick<Transaction, 'type' | 'description' | 'paidCardId'>) =>
+  tx.type === 'expense' && (!!tx.paidCardId || /kart borcu ödemesi|kart ödemesi|ekstre ödemesi/i.test(tx.description));
 
 // Harcama dağılımına (kategori, kişi, sınır) giren gider
-export const isSpending = (tx: Pick<Transaction, 'type' | 'description'>) => tx.type === 'expense' && !isCardPayment(tx);
+export const isSpending = (tx: Pick<Transaction, 'type' | 'description' | 'paidCardId'>) => tx.type === 'expense' && !isCardPayment(tx);
 
 export const budgetMonthOf = (tx: Pick<Transaction, 'date' | 'budgetMonth'>) => tx.budgetMonth || tx.date.slice(0, 7);
+
+// Kaydı olan en ileri ay (en az bu ay): ay sonunda sonraki aya yazılan kayıtlara da gidilebilsin
+export const lastEntryMonth = (transactions: Pick<Transaction, 'date' | 'budgetMonth'>[], today = new Date()) =>
+  transactions.reduce((last, t) => (budgetMonthOf(t) > last ? budgetMonthOf(t) : last), monthKeyOf(today));
 
 // Ayın bu gününden sonra yatan gelir varsayılan olarak sonraki aya sayılır
 export const CARRY_DEFAULT_FROM_DAY = 20;

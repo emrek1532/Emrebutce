@@ -1,3 +1,4 @@
+import { moveSpending, paidCardOf, payCard, undoCardPayment } from '../utils/cardMoves';
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   Transaction,
@@ -37,7 +38,7 @@ import {
   VaultConflictError
 } from '../utils/cloudStore';
 import { readShareLinkFromLocation } from '../utils/shareLink';
-import { recurringAmount } from '../utils/monthPlan';
+import { recurringAmount, payMonthFor } from '../utils/monthPlan';
 import { cutStatement, lastStatementKey } from '../utils/cardStatement';
 import { budgetMonthOf, isCashExpense, isSpending, monthKeyOf, shiftMonthKey } from '../utils/budgetMonth';
 import { readXlsx } from '../utils/xlsxReader';
@@ -1227,14 +1228,27 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         if (Array.isArray(parsed.creditCards)) {
           const incoming: CreditCardAccount[] = parsed.creditCards;
-          setCreditCards((prev) => [...prev.filter((c) => !incoming.some((n) => n.id === c.id)), ...incoming]);
+          // Aynı kart yerinde güncellenir, sırası değişmez
+          setCreditCards((prev) => [
+            ...prev.map((c) => incoming.find((n) => n.id === c.id) ?? c),
+            ...incoming.filter((n) => !prev.some((c) => c.id === n.id))
+          ]);
         }
+        const loaded = `${[
+          [parsed.creditCards?.length, 'kart'],
+          [parsed.installments?.length, 'taksit'],
+          [parsed.recurring?.length, 'düzenli gelir/gider']
+        ]
+          .filter(([n]) => n)
+          .map(([n, label]) => `${n} ${label}`)
+          .join(', ')} güncellendi.`;
+        alert(loaded);
         setNotifications((prev) => [
           {
             id: `import-ok-${Date.now()}`,
             type: 'sync_success',
             title: 'Veriler Yüklendi',
-            message: `${parsed.installments?.length ?? 0} taksit ve ${parsed.recurring?.length ?? 0} düzenli gelir/gider eklendi.`,
+            message: loaded,
             timestamp: new Date().toISOString(),
             read: false
           },
@@ -1268,12 +1282,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Karta bağlı harcama kartın borcunu artırır/azaltır
   const applyCardDebt = (tx: Transaction | undefined, sign: 1 | -1) => {
     if (!tx || tx.type !== 'expense' || !tx.cardId) return;
-    const amount = convertCurrency(tx.amount, tx.currency, 'TRY');
-    setCreditCards((prev) =>
-      prev.map((c) =>
-        c.id === tx.cardId ? { ...c, currentDebt: Math.max(0, Math.round((c.currentDebt + sign * amount) * 100) / 100) } : c
-      )
-    );
+    const [before, after] = sign === 1 ? [undefined, tx] : [tx, undefined];
+    setCreditCards((prev) => prev.map((c) => moveSpending(c, before, after)));
   };
 
   // Kart borcu ödemesi: borcu düşürür; istenirse ödemeyi gider olarak da kaydeder
@@ -1281,14 +1291,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const payCardDebt = (cardId: string, amount: number, recordAsExpense: boolean, month?: string) => {
     const card = creditCards.find((c) => c.id === cardId);
     if (!card || !(amount > 0)) return;
-    const round = (n: number) => Math.max(0, Math.round(n * 100) / 100);
-    setCreditCards((prev) =>
-      prev.map((c) =>
-        c.id === cardId
-          ? { ...c, currentDebt: round(c.currentDebt - amount), statementDebt: round((c.statementDebt ?? c.currentDebt) - amount) }
-          : c
-      )
-    );
+    const target = month ?? payMonthFor({ transactions, recurring, installments, creditCards }, `card-${cardId}`);
+    setCreditCards((prev) => prev.map((c) => (c.id === cardId ? payCard(c, amount).card : c)));
     if (recordAsExpense) {
       const today = new Date();
       addTransaction({
@@ -1300,7 +1304,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         date: new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split('T')[0],
         description: `${card.bank} ${card.name} kart borcu ödemesi`,
         paidCardId: cardId,
-        budgetMonth: month && month !== currentMonthKey() ? month : undefined,
+        paidParts: payCard(card, amount).parts,
+        budgetMonth: target !== currentMonthKey() ? target : undefined,
         paymentMethod: 'Havale/EFT'
       });
     }
@@ -1316,11 +1321,30 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const updateTransaction = (updatedTx: Transaction) => {
     const old = transactions.find((t) => t.id === updatedTx.id);
-    setTransactions((prev) => prev.map((t) => (t.id === updatedTx.id ? updatedTx : t)));
-    applyGoalSaving(old, -1);
-    applyGoalSaving(updatedTx, 1);
-    applyCardDebt(old, -1);
-    applyCardDebt(updatedTx, 1);
+    let next = updatedTx;
+    // Kart borcu ödemesinin tutarı değiştiyse borç yeni tutara göre düzeltilir
+    const payChanged = !!old && (paidCardOf(old) !== paidCardOf(next) || old.amount !== next.amount || old.currency !== next.currency);
+    const oldPaid = payChanged ? paidCardOf(old) : undefined;
+    const newPaid = payChanged ? paidCardOf(next) : undefined;
+    const repay = (c: CreditCardAccount) => (c.id === oldPaid ? undoCardPayment(c, old!) : c);
+    const newAmount = convertCurrency(next.amount, next.currency, 'TRY');
+    const paidCard = creditCards.find((c) => c.id === newPaid);
+    if (payChanged) next = { ...next, paidCardId: newPaid, paidParts: paidCard ? payCard(repay(paidCard), newAmount).parts : undefined };
+    setTransactions((prev) => prev.map((t) => (t.id === next.id ? next : t)));
+    setCreditCards((prev) => {
+      const list = prev.map((c) => {
+        const spent = moveSpending(c, old, next);
+        const undone = repay(spent);
+        return c.id === newPaid ? payCard(undone, newAmount).card : undone;
+      });
+      return list.some((c, i) => c !== prev[i]) ? list : prev;
+    });
+    // Aynı hedefte yalnızca fark uygulanır; tutar değişmediyse hedefe dokunulmaz
+    const sameGoal = !!old && old.type === next.type && old.goalId === next.goalId && old.amount === next.amount && old.currency === next.currency;
+    if (!sameGoal) {
+      applyGoalSaving(old, -1);
+      applyGoalSaving(next, 1);
+    }
   };
 
   const deleteTransaction = (id: string) => {
@@ -1329,13 +1353,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     applyGoalSaving(tx, -1);
     applyCardDebt(tx, -1);
     // Kart borcu ödemesi silinirse borç geri gelir
-    if (tx?.paidCardId) {
-      const back = convertCurrency(tx.amount, tx.currency, 'TRY');
-      const add = (n: number) => Math.round((n + back) * 100) / 100;
-      setCreditCards((prev) =>
-        prev.map((c) => (c.id === tx.paidCardId ? { ...c, currentDebt: add(c.currentDebt), statementDebt: Math.min(add(c.currentDebt), add(c.statementDebt ?? c.currentDebt)) } : c))
-      );
-    }
+    if (tx && paidCardOf(tx)) setCreditCards((prev) => prev.map((c) => (c.id === tx.paidCardId ? undoCardPayment(c, tx) : c)));
     // Düzenli işlem silinirse o ay için yeniden oluşturulmaz
     const recMatch = id.match(/^rec-(.+)-(\d{4}-\d{2})$/);
     if (recMatch) {
@@ -1498,17 +1516,23 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   };
 
-  // Bu ay için kaydedilmiş taksit ödemesi (harcama kaydı)
-  const getInstallmentPaymentThisMonth = (id: string, month = currentMonthKey()): Transaction | undefined =>
+  // Taksitin sıradaki ödemesinin yazılacağı ay. Taksit henüz başlamadıysa (ör. ilk taksit gelecek ay) ilk taksitin ayı.
+  const installmentMonth = (id: string): string => {
+    const inst = installments.find((i) => i.id === id);
+    const starts = !inst || inst.schedule || inst.flexible ? '' : inst.startDate.slice(0, 7);
+    const month = payMonthFor({ transactions, recurring, installments, creditCards }, `inst-${id}`);
+    return starts > month ? starts : month;
+  };
+
+  // O ay için kaydedilmiş taksit ödemesi (harcama kaydı)
+  const getInstallmentPaymentThisMonth = (id: string, month = installmentMonth(id)): Transaction | undefined =>
     transactions.find((t) => t.installmentInfo?.installmentId === id && budgetMonthOf(t) === month);
 
   // Taksiti öder: sayacı artırır ve özette/analizde görünmesi için bir harcama kaydı ekler
   const markInstallmentPaid = (id: string, periodNumber?: number, forMonth?: string) => {
     const inst = installments.find((i) => i.id === id);
     if (!inst) return;
-    // Taksit henüz başlamadıysa (ör. ilk taksit gelecek ay) ödeme ilk taksitin ayına sayılır
-    const starts = inst.schedule || inst.flexible ? '' : inst.startDate.slice(0, 7);
-    const month = forMonth ?? (starts > currentMonthKey() ? starts : currentMonthKey());
+    const month = forMonth ?? installmentMonth(id);
     if (getInstallmentPaymentThisMonth(id, month)) return;
 
     // Değişken tutarlı plan (ör. Eminevim): sıradaki ödenmemiş dönemin tutarı ödenir
@@ -1552,11 +1576,10 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const undoInstallmentPayment = (id: string) => {
-    // Plan'dan gelecek ay için işaretlenen ödeme bu ayda bulunmaz: o zaman son kaydedilen ödeme geri alınır
-    const latest = transactions
+    // Hangi aya yazılmış olursa olsun son kaydedilen ödeme geri alınır
+    const tx = transactions
       .filter((t) => t.installmentInfo?.installmentId === id)
       .sort((a, b) => budgetMonthOf(b).localeCompare(budgetMonthOf(a)) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0];
-    const tx = getInstallmentPaymentThisMonth(id) ?? latest;
     if (tx) deleteTransaction(tx.id);
   };
 
@@ -1597,6 +1620,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Filtered transactions
   const filteredTransactions = useMemo(() => {
+    const lower = (s: string) => s.toLocaleLowerCase('tr-TR');
     return transactions.filter((tx) => {
       // Type
       if (filterType !== 'all' && tx.type !== filterType) return false;
@@ -1606,11 +1630,12 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (filterMember !== 'all' && tx.member !== filterMember) return false;
       // Search
       if (filterQuery.trim()) {
-        const q = filterQuery.toLowerCase();
-        const matchesDesc = tx.description.toLowerCase().includes(q);
-        const matchesCat = tx.category.toLowerCase().includes(q);
-        const matchesMember = tx.member.toLowerCase().includes(q);
-        const matchesPay = tx.paymentMethod.toLowerCase().includes(q);
+        // Türkçe küçük harf: "iş" yazınca "İş Bankası" da bulunur
+        const q = lower(filterQuery.trim());
+        const matchesDesc = lower(tx.description).includes(q);
+        const matchesCat = lower(tx.category).includes(q);
+        const matchesMember = lower(tx.member).includes(q);
+        const matchesPay = lower(tx.paymentMethod).includes(q);
         if (!matchesDesc && !matchesCat && !matchesMember && !matchesPay) return false;
       }
       // Date Range

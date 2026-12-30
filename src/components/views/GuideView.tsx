@@ -70,7 +70,7 @@ export const GuideView: React.FC = () => (
       <ul className="list-disc pl-5 space-y-1.5">
         <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Halka</b> gelirin nereye gittiğini gösterir; yeşil parça sana kalandır. <b>12 ayı gör</b>'e dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
         <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
-        <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
+        <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın; yanlış yazdıysan karta dokun, “Son ödemeler”den geri al. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
         <li><b>Ne yapmalısın?</b> Satıra dokununca nedenini görürsün. Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
         <li><b>Tahminler:</b> ekstresi kesilmemiş kartta asgari yaklaşıktır; kalan borca ayda yaklaşık %4 faiz varsayılır ve gelecek aylarda yalnızca asgari ödendiği kabul edilir. Ekstre gelince PDF'i yükle, rakamlar gerçeğe döner.</li>
         <li><b>Günü belli olmayan borç</b> (ör. ustaya): Borçlar → Taksit & Faturalar → Taksit Ekle → "Belirli günü yok".</li>
@@ -138,6 +138,7 @@ export const GuideView: React.FC = () => (
         effect="Günü gelince kendiliğinden işlenir; elle girme. Kartla ödenen fatura kart borcuna eklenir."
       />
       <Row what="Maaş" where="Düzenli gelir olarak bir kez ekle" effect="Her ay günü gelince gelir olarak işlenir. Ay sonunda yatan maaş istersen sonraki aya sayılır." />
+      <Row what="Ayın son iki gününde girilen kayıt" where="+ düğmesi" effect="Plan artık sonraki ayı gösterdiği için kayıt da sonraki ayın bütçesine yazılır. Formdaki “Hangi ayın bütçesi?” satırından bu aya çevirebilirsin." />
       <Row
         what="Birikime para ayırdım"
         where="Plan → Birikim → Ayır ya da + → Birikim (istersen hedef seç)"

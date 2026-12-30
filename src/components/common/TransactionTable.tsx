@@ -2,6 +2,8 @@ import { txTone } from '../../utils/txStyle';
 import React from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Transaction } from '../../types/budget';
+import { budgetMonthOf } from '../../utils/budgetMonth';
+import { monthLabel } from './MonthSwitcher';
 import { formatCurrency, convertCurrency } from '../../utils/currencies';
 import {
   ArrowDownRight,
@@ -13,6 +15,9 @@ import {
   Banknote,
   Building
 } from 'lucide-react';
+
+// Başka ayın bütçesine sayılan kayıtta o ay yazar (ör. 30 Aralık'ta ödenen Ocak taksiti)
+const otherMonth = (tx: Transaction) => (budgetMonthOf(tx) !== tx.date.slice(0, 7) ? `${monthLabel(budgetMonthOf(tx)).split(' ')[0]} bütçesi` : '');
 
 interface Props {
   transactions: Transaction[];
@@ -57,7 +62,7 @@ export const TransactionTable: React.FC<Props> = ({
                   {tx.isRecurring && <Repeat className="w-3 h-3 text-neutral-400 shrink-0" />}
                 </p>
                 <span className="text-[10px] text-neutral-400 block truncate">
-                  {tx.date.split('-').reverse().slice(0, 2).join('.')} · {tx.category}
+                  {tx.date.split('-').reverse().slice(0, 2).join('.')}{otherMonth(tx) && ` · ${otherMonth(tx)}`} · {tx.category}
                   {tx.type === 'expense' ? ` · ${tx.paymentMethod}` : ''}
                 </span>
               </div>
@@ -113,6 +118,7 @@ export const TransactionTable: React.FC<Props> = ({
                   {/* Tarih */}
                   <td className="py-3 px-4 font-mono text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
                     {tx.date.split('-').reverse().join('.')}
+                    {otherMonth(tx) && <span className="block text-[10px] font-sans">{otherMonth(tx)}</span>}
                   </td>
 
                   {/* Açıklama */}
