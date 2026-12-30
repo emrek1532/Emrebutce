@@ -68,7 +68,7 @@ export const GuideView: React.FC = () => (
 
     <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: Plan ekranı" open>
       <ul className="list-disc pl-5 space-y-1.5">
-        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Ayrıntı ve 12 ay</b>'a dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
+        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Halka</b> gelirin nereye gittiğini gösterir; yeşil parça sana kalandır. <b>12 ayı gör</b>'e dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
         <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
         <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
         <li><b>Ne yapmalısın?</b> Satıra dokununca nedenini görürsün. Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
@@ -124,7 +124,7 @@ export const GuideView: React.FC = () => (
       />
       <Row
         what="Kart borcunu ödedim"
-        where="Kartlar → karta dokun → Borç öde (asgari / tamamı / başka tutar). Yeni İşlem ile GİRME"
+        where="Kartlar → kartı öne getir → Öde (asgari / tamamı / başka tutar). Yeni İşlem ile GİRME"
         effect="Kartın borcu düşer, ödeme gider olarak kaydedilir ve Kalan Bakiye'den düşer. Harcama dağılımında ikinci kez sayılmaz."
       />
       <Row
@@ -178,7 +178,7 @@ export const GuideView: React.FC = () => (
         <li>• <b>Raporlar'daki kutular (bilgisayarda):</b> Gelir / Gider / Birikim kutusuna dokun → o ayın ilgili işlemleri filtreli açılır.</li>
         <li>• <b>Harcama Dağılımı, Kim ne harcadı, Geçen aya göre:</b> bir kategoriye ya da kişiye dokun → o harcamalar listelenir.</li>
         <li>• <b>Yaklaşan Ödemeler:</b> taksitin yanındaki <b>Öde</b> → bu ay ödendi olarak işlenir; satıra dokun → Kartlar/Borçlar açılır.</li>
-        <li>• <b>Kredi kartı:</b> karta dokun → detay: borç, limit, asgari, hızlı ödeme (asgari / ekstrenin tamamı / başka tutar), ekstre yükleme, düzenleme ve son harcamalar.</li>
+        <li>• <b>Kredi kartı:</b> arkadaki karta dokun → öne gelir; öndeki karta dokun → detay: borç, limit, asgari, hızlı ödeme (asgari / ekstrenin tamamı / başka tutar), ekstre yükleme, düzenleme ve son harcamalar.</li>
         <li>• <b>Taksit, düzenli gider, işlem satırı:</b> dokun → düzenle.</li>
       </ul>
     </Section>

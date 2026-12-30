@@ -1,3 +1,4 @@
+import { CountUp } from '../common/CountUp';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import type { AssetHolding, AssetKind, AssetSnapshot } from '../../types/budget';
@@ -80,7 +81,7 @@ export const AssetsSection: React.FC = () => {
   return (
     <section className="space-y-3 text-neutral-900 dark:text-neutral-100">
       {rows.length > 0 && (
-        <div className="rounded-3xl bg-sky-900 text-white p-5">
+        <div className="hero rounded-3xl text-white p-5">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="text-sky-100">Birikimim</span>
             <button type="button" onClick={() => refresh(true)} title="Fiyatları yenile" className="-my-2 min-h-11 flex items-center gap-1.5 font-semibold text-sky-100">
@@ -88,7 +89,7 @@ export const AssetsSection: React.FC = () => {
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
-          <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums">{whole(total)}</p>
+          <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums"><CountUp value={total} format={whole} /></p>
           {groups.length > 0 && (
             <>
               <div className="mt-4 h-3 flex gap-0.5 rounded-full overflow-hidden" aria-hidden="true">

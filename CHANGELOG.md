@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.7.0 — 30 Aralık 2026
+- Plan: gelirin nereye gittiğini gösteren halka; ödemeler altında tek listede
+- Kartlar cüzdandaki gibi üst üste; dokunulan kart öne gelir
+- Hareket: rakamlar sayarak gelir, halka dolar, ödeme yapınca konfeti; alt menü yüzen lacivert çubuk
+
 ## 2.6.0 — 30 Aralık 2026
 - Koyu bloklu görünüm geri geldi, ana renk koyu lacivert; uygulama simgesi de lacivert (Diğer → Renk: lacivert, yeşil, mor)
 - Yazılar, rakamlar ve kutular küçüldü, kalın yazılar inceldi

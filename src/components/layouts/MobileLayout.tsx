@@ -151,8 +151,8 @@ export const MobileLayout: React.FC<Props> = ({
         </main>
 
       {/* Alt menü */}
-      <nav className="hide-on-keyboard fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
-        <div className={`max-w-lg mx-auto grid grid-cols-5 px-1`}>
+      <nav className="hide-on-keyboard fixed bottom-[max(env(safe-area-inset-bottom),0.75rem)] inset-x-3 z-40 max-w-lg mx-auto rounded-full bg-sky-900 ring-1 ring-white/10 shadow-xl shadow-sky-950/30">
+        <div className={`grid grid-cols-5 px-2`}>
           {[...NAV.slice(0, 2), ADD, ...NAV.slice(2), MORE].map((n) => {
             if (n.id === 'add')
               return (
@@ -171,7 +171,7 @@ export const MobileLayout: React.FC<Props> = ({
                 aria-current={active ? 'page' : undefined}
                 onClick={() => (n.id === 'more' ? setMoreOpen(!moreOpen) : go(n.id as ActiveTab))}
                 className={`min-h-16 flex flex-col items-center justify-center gap-1 text-xs font-semibold ${
-                  active ? 'text-sky-700 dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'
+                  active ? 'text-lime-300' : 'text-sky-200'
                 }`}
               >
                 <Icon className="w-5.5 h-5.5" strokeWidth={active ? 2.5 : 2} />
@@ -186,7 +186,7 @@ export const MobileLayout: React.FC<Props> = ({
       {moreOpen && (
         <div className="fixed inset-0 z-30 bg-black/40" onClick={() => setMoreOpen(false)}>
           <div
-            className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-t-3xl bg-white dark:bg-neutral-900 shadow-2xl overflow-y-auto max-h-[calc(100dvh-8rem)]"
+            className="rise absolute inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+5rem)] mx-auto max-w-lg rounded-3xl bg-white dark:bg-neutral-900 shadow-2xl overflow-y-auto max-h-[calc(100dvh-9rem)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 pt-4 pb-2">

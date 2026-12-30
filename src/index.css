@@ -145,11 +145,54 @@ html[data-renk='mor'] {
   background: rgba(150, 150, 150, 0.4);
 }
 
+/* Hareketler: bölümler sırayla yükselir, halka dolar, sütunlar uzar */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes ring-fill {
+  from { stroke-dasharray: 0.1 700; stroke-dashoffset: 0; }
+}
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+}
+@utility rise {
+  animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@utility bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@utility ring-part {
+  animation: ring-fill 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+  transition: stroke-dasharray 0.6s, stroke-dashoffset 0.6s;
+}
+@utility stagger {
+  & > *:not(.overlay) {
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  & > *:nth-child(2) { animation-delay: 60ms; }
+  & > *:nth-child(3) { animation-delay: 120ms; }
+  & > *:nth-child(n + 4) { animation-delay: 180ms; }
+}
+/* Üst bloklar: düz renk yerine hafif ışıklı koyu zemin */
+@utility hero {
+  background: radial-gradient(circle at 75% 0%, var(--color-sky-700), var(--color-sky-900) 65%);
+}
+@utility wallet-card {
+  background-image: linear-gradient(120deg, rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.12));
+  box-shadow: 0 -6px 20px rgb(0 0 0 / 0.22);
+  transition: top 0.45s cubic-bezier(0.3, 1.2, 0.4, 1), scale 0.15s;
+}
+
 /* Dokununca hemen tepki; hareket istemeyen kullanıcıda kapalı */
 @layer base {
   button, [role='button'] {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    transition: scale 0.15s;
+  }
+  button:active:not(:disabled) {
+    scale: 0.97;
   }
   :focus-visible {
     outline: 2px solid var(--color-sky-500);
@@ -159,6 +202,7 @@ html[data-renk='mor'] {
     *, ::before, ::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
     }
   }
 }
