@@ -11,7 +11,6 @@ import { AmountField, AmountKeys } from '../common/AmountPad';
 import { IconTile } from '../common/IconTile';
 import { CountUp } from '../common/CountUp';
 import { MoneyRing } from './MoneyRing';
-import { KIND_COLOR, PayCalendar } from './PayCalendar';
 import { celebrate } from '../../utils/celebrate';
 import { monthLabel } from '../common/MonthSwitcher';
 import { Check, ChevronDown, CircleAlert, CircleCheck, Info, Pencil, TriangleAlert, X } from 'lucide-react';
@@ -19,6 +18,8 @@ import { Check, ChevronDown, CircleAlert, CircleCheck, Info, Pencil, TriangleAle
 const money = (v: number) => formatCurrency(Math.round(v), 'TRY');
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const compact = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v) >= 1000 ? `${Math.round(Math.abs(v) / 1000)}b` : Math.round(Math.abs(v))}`;
+// Halkadaki renkler
+const KIND_COLOR: Record<PlanItem['kind'], string> = { inst: '#8b7bff', card: '#38bdf8', rec: '#fbbf24' };
 const cardBox = 'rounded-3xl bg-white dark:bg-neutral-900 p-5';
 
 interface SheetState {
@@ -112,9 +113,7 @@ export const PlanHome: React.FC = () => {
   // Açılışta yalnızca kalan para ve sıradaki ödemeler; gerisi dokununca açılır
   const [showDetail, setShowDetail] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
-  // Ödemeler takvimde gün gün ya da tek listede
-  const [asList, setAsList] = useState(false);
-  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [showFlex, setShowFlex] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
@@ -248,14 +247,14 @@ export const PlanHome: React.FC = () => {
   const tile = (i: PlanItem) => (
     <IconTile text={i.kind === 'inst' ? `${i.title} ${installments.find((d) => d.id === i.refId)?.creditor ?? ''}` : i.title} bank={i.kind === 'card' ? creditCards.find((c) => c.id === i.refId)?.bank : undefined} />
   );
-  const line = (i: PlanItem, nested = false, inDay = false) => (
+  const line = (i: PlanItem, nested = false) => (
     <li key={i.key} className="flex items-center gap-3 py-3">
       {nested ? <span className="w-10 shrink-0" /> : tile(i)}
       <span className="flex-1 min-w-0">
         <span className="block font-semibold leading-snug">{i.title}</span>
         <span className="block text-xs text-neutral-500">
-          {!nested && !inDay && !i.done && when(i.date)}
-          {!nested && !inDay && !i.done && sub(i) ? ' · ' : ''}
+          {!nested && !i.done && when(i.date)}
+          {!nested && !i.done && sub(i) ? ' · ' : ''}
           {sub(i)}
         </span>
       </span>
@@ -293,12 +292,7 @@ export const PlanHome: React.FC = () => {
       </div>
     );
 
-  const today = localToday();
-  // Takvimde açık gün: dokunulan gün, yoksa sıradaki ödemenin günü
-  const nextDay = rows[0]?.items[0].date ?? null;
-  const day = pickedDay?.startsWith(month) ? pickedDay : nextDay;
-  const dayItems = plan.items.filter((i) => i.date === day);
-  const dayLeft = dayItems.reduce((s, i) => s + (i.done ? 0 : i.amount - i.paid), 0);
+  const visible = showAll ? rows : rows.slice(0, 4);
   const rowSum = (items: PlanItem[]) => items.reduce((s, i) => s + i.amount, 0);
   const payRow = (items: PlanItem[]) => {
     if (items.length === 1) return toggle(items[0]);
@@ -306,8 +300,8 @@ export const PlanHome: React.FC = () => {
       markPaid(items.map((i) => i.refId));
   };
   // Tek ödeme ya da aynı yere giden taksitlerin açılır satırı
-  const payLine = ({ key, items }: { key: string; items: PlanItem[] }, inDay = false) => {
-    if (items.length === 1) return line(items[0], false, inDay);
+  const payLine = ({ key, items }: { key: string; items: PlanItem[] }) => {
+    if (items.length === 1) return line(items[0]);
     const open = openGroups.includes(key);
     return (
       <li key={key}>
@@ -317,8 +311,7 @@ export const PlanHome: React.FC = () => {
             <span className="flex-1 min-w-0">
               <span className="block font-semibold leading-snug">{items[0].group}</span>
               <span className="flex items-center gap-1 text-xs text-neutral-500">
-                {!inDay && <>{when(items[0].date)} · </>}
-                {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+                {when(items[0].date)} · {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
               </span>
             </span>
             <span className="font-bold tabular-nums">{money(rowSum(items))}</span>
@@ -502,19 +495,6 @@ export const PlanHome: React.FC = () => {
             <h2 className="text-lg font-bold">Ödemeler</h2>
             <span className="block text-sm text-neutral-500 dark:text-neutral-400 tabular-nums">{plan.duePending > 0 ? `kalan ${money(plan.duePending)}` : 'hepsi tamam'}</span>
           </span>
-          <span className="p-1 rounded-full bg-neutral-100 dark:bg-neutral-800 flex text-sm font-semibold">
-            {[['Takvim', false], ['Liste', true]].map(([label, v]) => (
-              <button
-                key={String(label)}
-                type="button"
-                aria-pressed={asList === v}
-                onClick={() => setAsList(v as boolean)}
-                className={`h-9 px-3.5 rounded-full ${asList === v ? 'bg-sky-900 dark:bg-lime-300 text-white dark:text-sky-950' : 'text-neutral-600 dark:text-neutral-400'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </span>
         </div>
         {done.length > 0 && (
           <div className="mt-3 h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden" aria-hidden="true">
@@ -522,29 +502,14 @@ export const PlanHome: React.FC = () => {
           </div>
         )}
         {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: kartlarda yalnızca asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
-        {!asList && plan.items.length > 0 && (
-          <>
-            <PayCalendar month={month} items={plan.items} selected={day} today={today} onSelect={setPickedDay} />
-            {day && dayItems.length > 0 && (
-              <div key={day} className="rise mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-                <p className="flex items-baseline justify-between gap-3">
-                  <span>
-                    {day === nextDay && <span className="text-sm text-neutral-500 dark:text-neutral-400">Sıradaki · </span>}
-                    {when(day)}
-                  </span>
-                  <span className="text-xl font-bold tracking-tight tabular-nums">{dayLeft > 0 ? money(dayLeft) : 'ödendi'}</span>
-                </p>
-                <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {rows.filter((r) => r.items[0].date === day).map((r) => payLine(r, true))}
-                  {dayItems.filter((i) => i.done).map((i) => line(i))}
-                </ul>
-              </div>
-            )}
-          </>
+        <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{visible.map(payLine)}</ul>
+        {rows.length > 4 && (
+          <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
+            {showAll ? 'Daha az göster' : `Tümünü göster (${rows.length - 4} ödeme daha)`}
+          </button>
         )}
-        {asList && <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{rows.map((r) => payLine(r))}</ul>}
         {plan.items.length === 0 && <p className="py-3 text-sm text-neutral-500">Bu ay ödeme görünmüyor.</p>}
-        {asList && done.length > 0 && (
+        {done.length > 0 && (
           <>
             <button
               type="button"
