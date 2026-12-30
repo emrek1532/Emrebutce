@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 1.7.0 — 30 Aralık 2026
+- Sade görünüm (varsayılan): ana sayfada yalnızca harcayabileceğin para, yaklaşan ödemeler ve son 3 işlem; telefonda 3 düğmeli menü (Özet, Ödemeler, Diğer)
+- Hızlı harcama: tutar + kategori + Kaydet; diğer alanlar "Detay"da. Eski ekranlar Diğer → "Sade görünüm" kapatılınca geri gelir; veriler ve hesaplar aynı
+- Düzeltme: elle girilen tek çekim kart harcaması ekstre yüklenince ikinci kez eklenmez; gece 00.00-03.00 arası girilen işlem bir önceki güne yazılmaz
+
 ## 1.6.1 — 14 Kasım 2026
 - Düzeltme: Borçlar'dan "Bu ayı öde" ile ödenen taksitler (yöntemi Kredi Kartı görünse de) yeniden Kalan Bakiye'den düşer; 1.4.3'te bu ödemeler sayılmıyordu ve bakiye fazla görünüyordu
 

@@ -172,6 +172,20 @@ export const SpendingCard: React.FC = () => {
   );
 };
 
+// "Harcayabileceğin" hesabının dökümünü gösteren alttan açılan pencere
+export const PlanSheet: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => (
+  <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 pb-[env(safe-area-inset-bottom)] sm:p-4" onClick={onClose}>
+    <div className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="flex justify-end mb-2 px-2 sm:px-0">
+        <button type="button" onClick={onClose} className="p-2 rounded-full bg-white dark:bg-neutral-800 shadow" title="Kapat">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
 // Akıllı Öneri: bu ay harcanabilecek tutar + duruma göre tek bir öneri
 export const SmartTipCard: React.FC = () => {
   const { transactions, selectedMonth, categoryLimits, categorySpendingMap } = useBudget();
@@ -237,23 +251,16 @@ export const SmartTipCard: React.FC = () => {
         </button>
       </div>
       {open && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 pb-[env(safe-area-inset-bottom)] sm:p-4" onClick={() => setOpen(false)}>
-          <div className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-end mb-2 px-2 sm:px-0">
-              <button type="button" onClick={() => setOpen(false)} className="p-2 rounded-full bg-white dark:bg-neutral-800 shadow" title="Kapat">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <BudgetPlanCard defaultOpen />
-          </div>
-        </div>
+        <PlanSheet onClose={() => setOpen(false)}>
+          <BudgetPlanCard defaultOpen />
+        </PlanSheet>
       )}
     </div>
   );
 };
 
 // Son İşlemler
-export const RecentCard: React.FC<{ onEditTx: (tx: Transaction) => void }> = ({ onEditTx }) => {
+export const RecentCard: React.FC<{ onEditTx: (tx: Transaction) => void; limit?: number }> = ({ onEditTx, limit = 5 }) => {
   const { filteredTransactions } = useBudget();
   return (
     <div className={`${homeCard} p-5 h-full`}>
@@ -266,7 +273,7 @@ export const RecentCard: React.FC<{ onEditTx: (tx: Transaction) => void }> = ({ 
         <p className="text-xs text-neutral-500 py-2">Bu ay işlem yok.</p>
       ) : (
         <ul className="space-y-1">
-          {filteredTransactions.slice(0, 5).map((tx) => {
+          {filteredTransactions.slice(0, limit).map((tx) => {
             const tone = txTone(tx.type);
             return (
               <li

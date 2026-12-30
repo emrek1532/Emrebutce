@@ -66,7 +66,17 @@ export const GuideView: React.FC = () => (
       </p>
     </div>
 
-    <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="1. İlk kurulum (bir kez)" open>
+    <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: en az uğraşla kullanım" open>
+      <ul className="list-disc pl-5 space-y-1.5">
+        <li><b>Harcama:</b> + → tutarı yaz → kategoriye dokun → Kaydet. Tarih bugün, kart son kullandığın karttır; gelir, taksit, tarih ve kişi "Detay"da.</li>
+        <li><b>Kart harcamalarını tek tek girmek istemiyorsan</b> ayda bir ekstre PDF'ini yükle; yalnızca nakit harcamaları elle gir. Ekstre gelene kadar kart harcamaların uygulamada görünmez.</li>
+        <li><b>Ödemeler</b> (telefonda alt menü): kartlar ile taksit, kredi ve faturalar tek yerde. İşlemler ve Raporlar "Diğer"dedir.</li>
+        <li><b>Eski, detaylı ekranlar</b> için "Sade görünüm"ü kapat (telefonda Diğer, bilgisayarda sol menü). Verilerin değişmez.</li>
+        <li>Aşağıda "Borçlar" denen yer, sade görünümde Ödemeler → Taksit & Faturalar'dır.</li>
+      </ul>
+    </Section>
+
+    <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="1. İlk kurulum (bir kez)">
       <ol className="list-decimal pl-5 space-y-1.5">
         <li>
           <b>Kartlarını ekle</b> (<Go tab="cards">Kartlar</Go> → Kart Ekle): banka, limit, güncel borç, ekstre kesim ve son ödeme günü. Kalan
@@ -163,7 +173,7 @@ export const GuideView: React.FC = () => (
 
     <Section icon={<ListChecks className="w-5 h-5 text-sky-600" />} title="Dokun ve git (kısayollar)">
       <ul className="space-y-1.5">
-        <li>• <b>Özet'teki renkli kutular:</b> Gelir / Gider / Birikim kutusuna dokun → o ayın ilgili işlemleri filtreli açılır.</li>
+        <li>• <b>Özet'teki renkli kutular (detaylı görünüm):</b> Gelir / Gider / Birikim kutusuna dokun → o ayın ilgili işlemleri filtreli açılır.</li>
         <li>• <b>Harcama Dağılımı, Kim ne harcadı, Geçen aya göre:</b> bir kategoriye ya da kişiye dokun → o harcamalar listelenir.</li>
         <li>• <b>Yaklaşan Ödemeler:</b> taksitin yanındaki <b>Öde</b> → bu ay ödendi olarak işlenir; satıra dokun → Kartlar/Borçlar açılır.</li>
         <li>• <b>Kredi kartı:</b> karta dokun → detay: borç, limit, asgari, hızlı ödeme (asgari / ekstrenin tamamı / başka tutar), ekstre yükleme, düzenleme ve son harcamalar.</li>

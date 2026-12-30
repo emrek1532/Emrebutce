@@ -4,6 +4,7 @@ import { EXPENSE_CATEGORIES } from '../../data/initialData';
 import { parseStatementLines, parseStatementSummary, pdfLines, StatementLine, StatementSummary } from '../../utils/statementParser';
 import { formatCurrency } from '../../utils/currencies';
 import { lastStatementKey } from '../../utils/cardStatement';
+import { enteredCardSpending } from '../../utils/quickEntry';
 import { learnedCategory } from '../../utils/categoryMemory';
 import { FileText, X } from 'lucide-react';
 
@@ -117,12 +118,8 @@ export const StatementImportModal: React.FC<{ onClose: () => void; initialCardId
     const now = new Date().toISOString();
     // Daha önce ekstreden eklenmiş aynı tarih + tutarlı satır tekrar eklenmez
     // (okuma kuralları değişip açıklama farklı çıksa bile). Aynı gün aynı tutarlı iki harcama ayrı ayrı sayılır.
-    const existing = new Map<string, number>();
-    for (const t of transactions) {
-      if (!t.id.startsWith('stmt-')) continue;
-      const k = `${t.date}|${t.amount.toFixed(2)}`;
-      existing.set(k, (existing.get(k) ?? 0) + 1);
-    }
+    // Bu kartla elle girilmiş aynı gün, aynı tutarlı harcama da tekrar eklenmez.
+    const existing = enteredCardSpending(transactions, card?.id);
     // Taksitli alışveriş elle tamamı girilmiş olabilir (ör. 3.504,99 ₺, 6 taksit); ekstrede aynı gün
     // tarihli "1/6 taksit 584,17 ₺" satırı o kaydın taksitidir, yeni harcama değildir.
     const usedWhole = new Set<string>();
