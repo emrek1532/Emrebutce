@@ -60,7 +60,7 @@ export const DebtPlanner: React.FC = () => {
           <span className="text-[11px] text-neutral-500 block">Şu anki gidişle borçsuz</span>
           <span className="text-sm font-bold">{at(result.base.months - 1)}</span>
         </div>
-        <div className={`rounded-xl p-3 ${saved > 0 ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white' : 'bg-neutral-50 dark:bg-neutral-800/60'}`}>
+        <div className={`rounded-xl p-3 ${saved > 0 ? 'bg-gradient-to-br from-sky-900 to-sky-900 text-white' : 'bg-neutral-50 dark:bg-neutral-800/60'}`}>
           <span className={`text-[11px] block ${saved > 0 ? 'text-white/80' : 'text-neutral-500'}`}>Planla borçsuz</span>
           <span className="text-sm font-bold">
             {at(result.months - 1)}

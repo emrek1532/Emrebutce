@@ -115,8 +115,8 @@ export const CashFlowTrendChart: React.FC = () => {
                         </div>
                       </div>
                     )}
-                    <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-sky-600 to-sky-400 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${incomeH}%`, minHeight: m.income > 0 ? 3 : 0 }} />
-                    <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${expenseH}%`, minHeight: m.expense > 0 ? 3 : 0 }} />
+                    <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-sky-600 to-sky-600 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${incomeH}%`, minHeight: m.income > 0 ? 3 : 0 }} />
+                    <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-neutral-400 to-neutral-400 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${expenseH}%`, minHeight: m.expense > 0 ? 3 : 0 }} />
                   </div>
                 );
               })}

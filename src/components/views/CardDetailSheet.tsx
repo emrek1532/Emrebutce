@@ -43,7 +43,6 @@ export const CardDetailSheet: React.FC<{
         onClick={(e) => e.stopPropagation()}
       >
         <div className={`relative overflow-hidden p-5 text-white bg-gradient-to-br ${gradient}`}>
-          <div className="absolute -right-10 -top-12 w-44 h-44 rounded-full bg-white/10 pointer-events-none" />
           <div className="relative flex items-start justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-white/80">{card.bank}</span>

@@ -74,7 +74,7 @@ export const DebtPayoffChart: React.FC = () => {
         {data.list.map((x) => (
           <div key={x.key} className="flex-1 flex flex-col items-center justify-end h-full group relative">
             <div
-              className="w-full rounded-t-md bg-gradient-to-t from-indigo-500 to-sky-400 group-hover:from-indigo-600 group-hover:to-sky-500"
+              className="w-full rounded-t-md bg-gradient-to-t from-sky-600 to-sky-600 group-hover:from-sky-700 group-hover:to-sky-700"
               style={{ height: `${(x.amount / data.max) * 100}%`, minHeight: x.amount > 0 ? 2 : 0 }}
               title={`${label(x.key)}: ${money(x.amount)}`}
             />

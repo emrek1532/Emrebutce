@@ -98,7 +98,7 @@ export const MonthSummaryCard: React.FC = () => {
           ))}
           {now.card > 0 && <li className="text-[11px] text-neutral-400">Kartla {money(now.card)} harcandı; ekstre ödenince gidere girer.</li>}
         </ul>
-        <div className="w-full @md:col-span-2 @3xl:col-span-1 rounded-2xl bg-gradient-to-b from-sky-50 to-indigo-50 dark:from-sky-950/40 dark:to-indigo-950/40 p-4 text-center">
+        <div className="w-full @md:col-span-2 @3xl:col-span-1 rounded-2xl bg-gradient-to-b from-sky-50 to-sky-50 dark:from-sky-950/40 dark:to-sky-950/40 p-4 text-center">
           <span className="text-xs font-medium text-neutral-500 flex items-center justify-center gap-1">
             {up ? <TrendingUp className="w-3.5 h-3.5 text-emerald-500" /> : <TrendingDown className="w-3.5 h-3.5 text-rose-500" />} Aylık Denge
           </span>
@@ -334,7 +334,7 @@ export const GoalBanner: React.FC = () => {
       {goal && (
         <div className="flex-1 flex items-center gap-3">
           <div className="flex-1 h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-600" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-gradient-to-r from-sky-600 to-sky-600" style={{ width: `${pct}%` }} />
           </div>
           <span className="text-sm font-bold font-mono text-neutral-900 dark:text-neutral-100">%{pct}</span>
         </div>

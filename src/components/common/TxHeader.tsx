@@ -24,13 +24,12 @@ export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
       <div className="grid grid-cols-3 gap-4">
         {(
           [
-            ['Gelir', money(income), 'from-emerald-400 to-teal-600'],
-            ['Gider (hesaptan)', money(expense), 'from-rose-400 to-pink-600'],
-            ['Kartla harcanan', money(card), 'from-sky-500 to-indigo-700']
+            ['Gelir', money(income), 'from-sky-800 to-sky-800'],
+            ['Gider (hesaptan)', money(expense), 'from-neutral-800 to-neutral-800'],
+            ['Kartla harcanan', money(card), 'from-sky-900 to-sky-900']
           ] as const
         ).map(([label, value, g]) => (
           <div key={label} className={`relative overflow-hidden rounded-2xl p-5 text-white shadow-sm bg-gradient-to-br ${g}`}>
-            <div className="absolute -right-8 -top-10 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
             <span className="relative text-xs font-medium text-white/85 block">{label}</span>
             <span className="relative text-2xl font-extrabold font-mono block truncate">{value}</span>
           </div>
@@ -40,8 +39,7 @@ export const TxHeader: React.FC<{ cards?: boolean }> = ({ cards }) => {
   }
   const nav = 'p-1.5 rounded-lg text-white/80 hover:bg-white/15 disabled:opacity-30';
   return (
-    <div className="relative overflow-hidden rounded-2xl p-4 text-white shadow-sm bg-gradient-to-br from-sky-500 via-sky-600 to-indigo-700 flex flex-wrap items-center justify-between gap-3">
-      <div className="absolute -right-16 -top-24 w-56 h-56 rounded-full bg-white/10 pointer-events-none" />
+    <div className="relative overflow-hidden rounded-2xl p-4 text-white shadow-sm bg-gradient-to-br from-sky-900 to-sky-900 flex flex-wrap items-center justify-between gap-3">
       <div className="relative flex items-center gap-1">
         <button type="button" className={nav} onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, -1))} title="Önceki ay">
           <ChevronLeft className="w-4 h-4" />

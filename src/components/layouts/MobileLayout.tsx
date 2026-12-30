@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Transaction } from '../../types/budget';
 import { FilterBar } from '../common/FilterBar';
@@ -9,13 +9,11 @@ import { setSimpleMode, useSimpleMode } from '../../utils/viewMode';
 import { APP_VERSION } from '../../version';
 import { applyUpdate, fetchLiveVersion } from '../../utils/appUpdate';
 import { TxHeader } from '../common/TxHeader';
-import { ChartsPanel } from '../common/ChartsPanel';
 import { AddTransactionModal } from '../modals/AddTransactionModal';
-import { GoalsView } from '../views/GoalsView';
-import { GuideView } from '../views/GuideView';
-import { InstallmentsView } from '../views/InstallmentsView';
 import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, Landmark, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen, Feather } from 'lucide-react';
 import { ActiveTab } from '../../types/budget';
+
+import { ChartsPanel, GoalsView, GuideView, InstallmentsView } from './lazyViews';
 
 interface Props {
   onOpenSync: () => void;
@@ -55,41 +53,43 @@ export const MobileLayout: React.FC<Props> = ({
   const NAV: NavItem[] = simple
     ? [{ ...FULL_NAV[0], label: 'Plan' }, { id: activeTab === 'installments' ? 'installments' : 'cards', label: 'Borçlar', icon: CreditCard }, { id: 'goals', label: 'Birikim', icon: PiggyBank }]
     : FULL_NAV;
+  const ADD = { id: 'add' as const, label: 'Ekle', icon: Plus };
+  const MORE = { id: 'more' as const, label: 'Diğer', icon: LayoutGrid };
+  const addTx = () => {
+    setMoreOpen(false);
+    setEditingTx(null);
+    setIsAddTxOpen(true);
+  };
   const inMore = !NAV.some((n) => n.id === activeTab);
   const syncText = syncConfig.status === 'error' ? 'Eşitlenemedi' : syncConfig.status === 'syncing' ? 'Eşitleniyor…' : 'Eşitlendi';
   const moreItem = 'w-full flex items-center gap-3 px-4 py-3.5 text-sm font-semibold text-neutral-800 dark:text-neutral-200 active:bg-neutral-100 dark:active:bg-neutral-800';
 
   return (
-    <div className="min-h-screen bg-[#f3f7fc] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col">
-      {/* Üst çubuk: logo, sürüm, bildirim */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md shadow-sm border-b border-neutral-200 dark:border-neutral-800 px-4 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center justify-between">
-        <button type="button" className="flex items-center gap-2" onClick={() => go('overview')}>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#147fe4] to-[#0752a5] text-white flex items-center justify-center">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col">
+      {/* Üst çubuk: ad, sürüm, bildirim. Sayfayla birlikte kayar, ekranda yer tutmaz */}
+      <header className="px-4 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center justify-between">
+        <button type="button" className="flex items-center gap-2 py-2" onClick={() => go('overview')}>
+          <span className="w-8 h-8 rounded-xl bg-sky-900 text-lime-300 flex items-center justify-center">
             <Wallet className="w-4 h-4" />
-          </div>
-          <span className="text-base font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100">Cebim</span>
-        </button>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500" title="Uygulama sürümü">
+          </span>
+          <span className="text-lg font-extrabold tracking-tight">Cebim</span>
+          <span className="text-xs text-neutral-500" title="Uygulama sürümü">
             v{APP_VERSION}
           </span>
-          <button
-            onClick={onOpenNotifications}
-            className="relative p-2 rounded-full border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300"
-            title="Bildirimler"
-          >
-            <Bell className="w-4 h-4" />
-            {notifications.length > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
-                {notifications.length}
-              </span>
-            )}
-          </button>
-        </div>
+        </button>
+        <button type="button" onClick={onOpenNotifications} className="relative w-11 h-11 -mr-2 flex items-center justify-center text-neutral-600 dark:text-neutral-300" title="Bildirimler">
+          <Bell className="w-5 h-5" />
+          {notifications.length > 0 && (
+            <span className="absolute top-1 right-1 min-w-4.5 h-4.5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+              {notifications.length}
+            </span>
+          )}
+        </button>
       </header>
 
       {/* Main Scrollable Content */}
-      <main className="flex-1 px-3 pt-4 pb-[calc(9rem+env(safe-area-inset-bottom))] space-y-4 max-w-2xl mx-auto w-full sm:px-5">
+      <main className="flex-1 px-3 pt-1 pb-[calc(9rem+env(safe-area-inset-bottom))] space-y-4 max-w-2xl mx-auto w-full sm:px-5">
+          <Suspense fallback={<div className="h-40 rounded-3xl bg-neutral-100 dark:bg-neutral-900" aria-busy="true" />}>
 
         {activeTab === 'overview' && (
           <OverviewPanel onEditTx={(tx) => { setEditingTx(tx); setIsAddTxOpen(true); }} />
@@ -149,40 +149,46 @@ export const MobileLayout: React.FC<Props> = ({
         )}
         {activeTab === 'cards' && <InstallmentsView section="cards" />}
 
-      </main>
+        </Suspense>
+        </main>
 
-      {/* Yeni işlem (sesle ekleme pencerenin içindeki mikrofon düğmesinde); Diğer menüsü açıkken gizli */}
-      {!moreOpen && (
-      <button
-        onClick={() => {
-          setEditingTx(null);
-          setIsAddTxOpen(true);
-        }}
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-40 w-14 h-14 rounded-full bg-[#0875d9] text-white shadow-xl shadow-sky-600/25 flex items-center justify-center hover:bg-sky-700 active:scale-95 transition-transform"
-        title="Yeni İşlem Ekle"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
+      {/* Detaylı görünümde yüzen ekleme düğmesi; sade görünümde menünün ortasında */}
+      {!simple && !moreOpen && (
+        <button
+          type="button"
+          onClick={addTx}
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-40 w-14 h-14 rounded-full bg-lime-300 text-sky-950 shadow-lg shadow-sky-950/20 flex items-center justify-center active:scale-95 transition-transform"
+          title="Yeni İşlem Ekle"
+        >
+          <Plus className="w-6 h-6" strokeWidth={2.5} />
+        </button>
       )}
 
       {/* Alt menü */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md shadow-[0_-4px_24px_rgba(10,48,88,0.08)] border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
-        <div className={`max-w-lg mx-auto grid ${simple ? 'grid-cols-4' : 'grid-cols-6'} px-1`}>
-          {[...NAV, { id: 'more' as const, label: 'Diğer', icon: LayoutGrid }].map((n) => {
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+        <div className={`max-w-lg mx-auto grid ${simple ? 'grid-cols-5' : 'grid-cols-6'} px-1`}>
+          {(simple ? [...NAV.slice(0, 2), ADD, ...NAV.slice(2), MORE] : [...NAV, MORE]).map((n) => {
+            if (n.id === 'add')
+              return (
+                <button key="add" type="button" onClick={addTx} title="Yeni İşlem Ekle" aria-label="Yeni işlem ekle" className="flex items-center justify-center min-h-16 active:scale-95 transition-transform">
+                  <span className="w-13 h-13 rounded-full bg-lime-300 text-sky-950 flex items-center justify-center">
+                    <Plus className="w-6 h-6" strokeWidth={2.5} />
+                  </span>
+                </button>
+              );
             const active = n.id === 'more' ? inMore || moreOpen : activeTab === n.id && !moreOpen;
             const Icon = n.icon;
             return (
               <button
                 key={n.id}
                 type="button"
-                onClick={() => (n.id === 'more' ? setMoreOpen(!moreOpen) : go(n.id))}
-                className={`min-h-14 flex flex-col items-center justify-center gap-0.5 pt-1.5 pb-1.5 text-[10px] font-semibold transition-colors ${
-                  active ? 'text-sky-600 dark:text-sky-400' : 'text-neutral-500 dark:text-neutral-400'
+                aria-current={active ? 'page' : undefined}
+                onClick={() => (n.id === 'more' ? setMoreOpen(!moreOpen) : go(n.id as ActiveTab))}
+                className={`min-h-16 flex flex-col items-center justify-center gap-1 ${simple ? 'text-xs' : 'text-[10px]'} font-semibold ${
+                  active ? 'text-sky-700 dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'
                 }`}
               >
-                <span className={`px-3 py-1 rounded-full ${active ? 'bg-sky-100 dark:bg-sky-950/60' : ''}`}>
-                  <Icon className="w-5 h-5" />
-                </span>
+                <Icon className="w-5.5 h-5.5" strokeWidth={active ? 2.5 : 2} />
                 {n.label}
               </button>
             );

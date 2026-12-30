@@ -79,8 +79,7 @@ export const AssetsSection: React.FC = () => {
 
       {rows.length > 0 && (
       <div className="p-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
-        <div className="relative overflow-hidden rounded-xl p-4 text-white bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 shadow-sm">
-        <div className="absolute -right-12 -top-14 w-44 h-44 rounded-full bg-white/15 pointer-events-none" />
+        <div className="relative overflow-hidden rounded-xl p-4 text-white bg-gradient-to-br from-sky-900 to-sky-900 shadow-sm">
         <div className="relative flex items-start justify-between gap-3">
           <div>
             <span className="text-xs font-medium text-white/85">Toplam değer</span>
@@ -113,7 +112,7 @@ export const AssetsSection: React.FC = () => {
         </div>
         <div className="px-2">
         <AssetHistoryChart history={assetHistory} money={money} />
-        {error && <p className="mt-2 text-[11px] text-rose-600">{error} — son bilinen fiyatlar gösteriliyor.</p>}
+        {error && <p className="mt-2 text-[11px] text-rose-600">Güncel fiyatlar alınamadı; son bilinen fiyatlar gösteriliyor.</p>}
         </div>
       </div>
 
@@ -206,7 +205,7 @@ const AssetHistoryChart: React.FC<{ history: AssetSnapshot[]; money: (tl: number
         </span>
       </div>
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-12 mt-1" role="img" aria-label="Birikim değeri geçmişi">
-        <path d={path} fill="none" stroke={up ? '#0284c7' : '#e11d48'} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path d={path} fill="none" stroke={up ? '#218463' : '#e11d48'} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );
