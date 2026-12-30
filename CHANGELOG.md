@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.7.1 — 30 Aralık 2026
+- Plan'dan ayrılan para artık Birikim sekmesinde "Ayırdığım para" altında görünür, toplama katılır ve oradan silinir
+- Ayrılan parayla altın/döviz alınınca iki kez sayılmaması için "Bununla altın/döviz aldım" düğmesi
+
 ## 2.7.0 — 30 Aralık 2026
 - Plan: gelirin nereye gittiğini gösteren halka; ödemeler altında tek listede
 - Kartlar cüzdandaki gibi üst üste; dokunulan kart öne gelir

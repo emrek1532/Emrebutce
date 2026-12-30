@@ -17,6 +17,8 @@ export interface Transaction {
   paymentMethod: PaymentMethod;
   isRecurring?: boolean;
   goalId?: string;
+  // Ayrılan parayla altın/döviz alındı: varlık olarak sayılır, TL birikiminde ikinci kez sayılmaz
+  turnedToAsset?: boolean;
   // Kart borcu ödemesinde borcu düşen kart (kayıt silinirse borç geri gelir)
   paidCardId?: string;
   // Kredi kartıyla yapılan harcamada hangi kart (borcu bu karta eklenir)

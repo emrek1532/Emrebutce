@@ -168,7 +168,7 @@ export const PlanHome: React.FC = () => {
   const save = (amount: number) =>
     setSheet({
       title: 'Birikime ayır',
-      hint: 'Altın, döviz ya da hesap: ayırdığın tutarı yaz. Bu ayın harcanabilir parasından düşer.',
+      hint: 'Altın, döviz ya da hesap: ayırdığın tutarı yaz. Bu ayın harcanabilir parasından düşer, Birikim sekmesinde görünür; oradan silebilirsin.',
       value: amount,
       submit: 'Ayırdım',
       onSubmit: (v) =>
@@ -333,7 +333,7 @@ export const PlanHome: React.FC = () => {
     { label: 'Düzenli gider', value: kindSum('rec'), color: KIND_COLOR.rec },
     { label: 'Diğer borçlar', value: plan.otherPaid, color: '#fb923c' },
     { label: 'Yaşam', value: plan.living, color: '#2dd4bf', tap: editLiving },
-    { label: 'Birikim', value: plan.saved, color: '#f472b6', tap: () => save(0) }
+    { label: 'Birikim', value: plan.saved, color: '#f472b6', tap: () => (plan.saved > 0 ? setActiveTab('goals') : save(0)) }
   ];
   const donePct = plan.items.length ? (done.length / plan.items.length) * 100 : 0;
 
@@ -376,7 +376,7 @@ export const PlanHome: React.FC = () => {
                   return (
                     <li key={c.label}>
                       {c.tap && payable ? (
-                        <button type="button" onClick={c.tap} aria-label={`${c.label} tutarını gir`} className="w-full min-h-12 py-1 flex gap-2.5 text-left">
+                        <button type="button" onClick={c.tap} aria-label={c.label === 'Birikim' && c.value > 0 ? 'Birikimi gör' : `${c.label} tutarını gir`} className="w-full min-h-12 py-1 flex gap-2.5 text-left">
                           {body}
                         </button>
                       ) : (
