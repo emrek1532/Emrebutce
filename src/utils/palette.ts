@@ -1,16 +1,16 @@
 // Uygulama rengi: cihaz başına seçilir. Renk değerleri index.css içindeki html[data-renk] bloklarındadır.
 export const PALETTES = [
-  { id: 'mavi', label: 'Mavi', color: '#1d57c2' },
-  { id: 'yesil', label: 'Yeşil', color: '#126b4e' },
-  { id: 'mor', label: 'Mor', color: '#68359f' }
+  { id: 'lacivert', label: 'Lacivert', color: '#121f45' },
+  { id: 'yesil', label: 'Yeşil', color: '#0b3529' },
+  { id: 'mor', label: 'Mor', color: '#331b4f' }
 ] as const;
 export type PaletteId = (typeof PALETTES)[number]['id'];
 
-const KEY = 'cebim_renk_v1';
+const KEY = 'cebim_renk_v2';
 
 export const readPalette = (): PaletteId => {
   const saved = localStorage.getItem(KEY);
-  return PALETTES.find((p) => p.id === saved)?.id ?? 'mavi';
+  return PALETTES.find((p) => p.id === saved)?.id ?? 'lacivert';
 };
 
 export function applyPalette(id: PaletteId) {

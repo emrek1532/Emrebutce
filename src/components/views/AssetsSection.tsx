@@ -71,7 +71,7 @@ export const AssetsSection: React.FC = () => {
   const groups = (
     [
       ['Altın', byGroup('altin'), 'bg-amber-400'],
-      ['Döviz', byGroup('doviz'), 'bg-blue-500'],
+      ['Döviz', byGroup('doviz'), 'bg-sky-300'],
       ['TL', byGroup('tl'), 'bg-red-500']
     ] as const
   ).filter(([, v]) => v > 0);
@@ -80,15 +80,15 @@ export const AssetsSection: React.FC = () => {
   return (
     <section className="space-y-3 text-neutral-900 dark:text-neutral-100">
       {rows.length > 0 && (
-        <div className="rounded-3xl bg-sky-100 dark:bg-sky-900 text-sky-950 dark:text-white p-5">
+        <div className="rounded-3xl bg-sky-900 text-white p-5">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-sky-800 dark:text-sky-100">Birikimim</span>
-            <button type="button" onClick={() => refresh(true)} title="Fiyatları yenile" className="-my-2 min-h-11 flex items-center gap-1.5 font-semibold text-sky-800 dark:text-sky-100">
+            <span className="text-sky-100">Birikimim</span>
+            <button type="button" onClick={() => refresh(true)} title="Fiyatları yenile" className="-my-2 min-h-11 flex items-center gap-1.5 font-semibold text-sky-100">
               {prices ? `${prices.source} alış · ${priceTime}${prices.manual ? ' (elle)' : ''}` : 'Fiyat yok'}
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
-          <p className="mt-2 text-5xl font-extrabold tracking-tighter tabular-nums">{whole(total)}</p>
+          <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums">{whole(total)}</p>
           {groups.length > 0 && (
             <>
               <div className="mt-4 h-3 flex gap-0.5 rounded-full overflow-hidden" aria-hidden="true">
@@ -119,10 +119,10 @@ export const AssetsSection: React.FC = () => {
           <button key={a.id} type="button" onClick={() => setEditing(a)} aria-label={`${ASSET_LABELS[a.kind].label} ${amountText(a)}: düzenle`} className={`rounded-3xl p-4 text-left flex flex-col ${assetSurface(a.kind)}`}>
             <span className="flex items-center gap-2.5">
               <AssetBadge kind={a.kind} />
-              <span className="text-lg font-bold leading-tight tabular-nums">{amountText(a)}</span>
+              <span className="font-semibold leading-tight tabular-nums">{amountText(a)}</span>
             </span>
             <span className="mt-3 text-sm leading-snug text-neutral-700 dark:text-neutral-300">{a.note || ASSET_LABELS[a.kind].label}</span>
-            <span className="mt-auto pt-1 text-xl font-extrabold tracking-tight tabular-nums">{value === null ? 'fiyat yok' : whole(value)}</span>
+            <span className="mt-auto pt-1 text-lg font-bold tracking-tight tabular-nums">{value === null ? 'fiyat yok' : whole(value)}</span>
             {a.kind !== 'TRY' && price !== null && (
               <span className="text-xs text-neutral-600 dark:text-neutral-400 tabular-nums">
                 1 {ASSET_LABELS[a.kind].unit} = {money(price)}

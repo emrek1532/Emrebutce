@@ -24,7 +24,7 @@ const LOOK: Record<AssetKind, { text: string; coin?: boolean; color: string }> =
 export const AssetBadge: React.FC<{ kind: AssetKind }> = ({ kind }) => {
   const { text, coin, color } = LOOK[kind];
   return (
-    <span className={`w-11 h-11 shrink-0 flex items-center justify-center font-extrabold ring-2 ring-inset ${coin ? 'rounded-full' : 'rounded-xl'} ${text.length > 2 ? 'text-sm' : 'text-lg'} ${color}`} aria-hidden="true">
+    <span className={`w-10 h-10 shrink-0 flex items-center justify-center font-extrabold ring-2 ring-inset ${coin ? 'rounded-full' : 'rounded-xl'} ${text.length > 2 ? 'text-xs' : 'text-base'} ${color}`} aria-hidden="true">
       {text}
     </span>
   );

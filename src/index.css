@@ -50,6 +50,12 @@
   --color-sky-900: #0b3529;
   --color-sky-950: #07231b;
 
+  /* Küçük ve ince yazı düzeni: kök ölçü aşağıda html'de, en küçük yazı okunur kalsın diye xs biraz büyütülür */
+  --text-xs: 0.8rem;
+  --text-lg: 1.0625rem;
+  --font-weight-bold: 650;
+  --font-weight-extrabold: 700;
+
   --radius-lg: 0.625rem;
   --radius-xl: 0.875rem;
   --radius-2xl: 1.25rem;
@@ -59,21 +65,29 @@
 }
 
 /* Seçilebilir renkler (utils/palette.ts); yeşil yukarıdaki değerlerdir. lime-300: düğme vurgusu */
-html[data-renk='mavi'] {
+html[data-renk='lacivert'] {
   --color-neutral-50: #f4f6fa;
   --color-neutral-100: #e9edf4;
-  --color-sky-50: #eef5ff;
-  --color-sky-100: #dbe9ff;
-  --color-sky-200: #b8d3ff;
-  --color-sky-300: #8ab4fb;
-  --color-sky-400: #5590ee;
-  --color-sky-500: #2f6fe0;
-  --color-sky-600: #1d57c2;
-  --color-sky-700: #1a479c;
-  --color-sky-800: #193c7d;
-  --color-sky-900: #142e5e;
-  --color-sky-950: #0d1e3f;
-  --color-lime-300: #ffd25e;
+  --color-neutral-200: #dbe1ec;
+  --color-neutral-300: #c2cada;
+  --color-neutral-400: #8b95a9;
+  --color-neutral-500: #5f6a80;
+  --color-neutral-600: #465065;
+  --color-neutral-700: #333c50;
+  --color-neutral-800: #1c2436;
+  --color-neutral-900: #121828;
+  --color-neutral-950: #0a0e1a;
+  --color-sky-50: #eef2fb;
+  --color-sky-100: #dce4f5;
+  --color-sky-200: #b9c7e8;
+  --color-sky-300: #8fa4d6;
+  --color-sky-400: #627dbf;
+  --color-sky-500: #3f5ca6;
+  --color-sky-600: #2b468c;
+  --color-sky-700: #213871;
+  --color-sky-800: #1a2c5b;
+  --color-sky-900: #121f45;
+  --color-sky-950: #0b142e;
 }
 html[data-renk='mor'] {
   --color-neutral-50: #f7f5f9;
@@ -93,6 +107,14 @@ html[data-renk='mor'] {
 }
 
 @layer base {
+  html {
+    font-size: 90%;
+  }
+  @media (min-width: 1024px) {
+    html {
+      font-size: 93.75%;
+    }
+  }
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
