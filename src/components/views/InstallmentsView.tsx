@@ -8,6 +8,7 @@ import { CardDetailSheet } from './CardDetailSheet';
 import { DebtPlanner } from './DebtPlanner';
 import { SubscriptionsCard } from '../common/SubscriptionsCard';
 import { DebtPayoffChart } from '../charts/DebtPayoffChart';
+import { recurringAmount } from '../../utils/monthPlan';
 import { budgetMonthOf, monthKeyOf } from '../../utils/budgetMonth';
 import { availableLimitOf, lastStatementKey, minimumPaymentOf, minimumRateOf, periodSpendOf, statementDebtOf } from '../../utils/cardStatement';
 import { CreditCard, Calendar, CheckCircle2, Plus, Pencil, Trash2, TrendingDown, Repeat, FileText } from 'lucide-react';
@@ -90,12 +91,12 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   const money = (tryAmount: number) => formatCurrency(convertCurrency(tryAmount, 'TRY', currency), currency);
 
   const activeInstallments = installments.filter(isActive);
-  const monthlyLoad = activeInstallments.reduce((sum, i) => sum + currentAmount(i), 0);
+  const monthlyLoad = activeInstallments.filter((i) => !i.flexible).reduce((sum, i) => sum + currentAmount(i), 0);
   // Kira, abonelik gibi her ay tekrarlayan giderler (taksitler hariç)
   const monthlyFixed = recurring.filter((r) => r.active && r.type === 'expense').reduce((sum, r) => sum + r.amount, 0);
   // Bu ay henüz ödenmemiş olanlar: "Bu ayı öde" denmemiş taksitler + günü gelmemiş (işlemi oluşmamış) düzenli giderler
   const thisMonth = monthKeyOf(new Date());
-  const loadLeft = activeInstallments.filter((i) => !isInstallmentPaidThisMonth(i.id)).reduce((sum, i) => sum + currentAmount(i), 0);
+  const loadLeft = activeInstallments.filter((i) => !i.flexible && !isInstallmentPaidThisMonth(i.id)).reduce((sum, i) => sum + currentAmount(i), 0);
   const fixedLeft = recurring
     .filter((r) => r.active && r.type === 'expense' && !r.skipMonths?.includes(thisMonth) && !transactions.some((t) => t.id === `rec-${r.id}-${thisMonth}`))
     .reduce((sum, r) => sum + r.amount, 0);
@@ -259,7 +260,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-sm font-bold font-mono ${r.type === 'income' ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'}`}>
                       {r.type === 'income' ? '+' : '-'}
-                      {money(r.amount)}
+                      {money(recurringAmount(r, monthKey))}
                     </span>
                     <button type="button" title="Düzenle" onClick={(e) => { e.stopPropagation(); setRecModal({ open: true, item: r }); }} className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800">
                       <Pencil className="w-3.5 h-3.5" />
@@ -496,13 +497,13 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
 
                   <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-end justify-between gap-2">
                     <div>
-                      <span className="text-[10px] text-neutral-400 block uppercase">Aylık</span>
+                      <span className="text-[10px] text-neutral-400 block uppercase">{inst.flexible ? 'Tutar' : 'Aylık'}</span>
                       <span className="text-lg font-extrabold font-mono tabular-nums text-neutral-900 dark:text-neutral-100">
                         {money(currentAmount(inst))}
                       </span>
                       <span className="text-[10px] text-neutral-500 block">
-                        {active ? `Sonraki: ${formatShortDate(next.date)}` : ''}
-                        {inst.endDate ? ` · Bitiş: ${inst.endDate.split('-').reverse().join('.')}` : ''}
+                        {!active ? '' : inst.flexible ? 'Günü yok, para artınca öde' : `Sonraki: ${formatShortDate(next.date)}`}
+                        {inst.endDate && !inst.flexible ? ` · Bitiş: ${inst.endDate.split('-').reverse().join('.')}` : ''}
                       </span>
                     </div>
                     {isInstallmentPaidThisMonth(inst.id) ? (
@@ -527,7 +528,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                           className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Bu ayı öde</span>
+                          <span>{inst.flexible ? 'Ödedim' : 'Bu ayı öde'}</span>
                         </button>
                       )
                     )}

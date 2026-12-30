@@ -2,10 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { budgetMonthOf, isCardPayment, isCashExpense, monthKeyOf } from '../../utils/budgetMonth';
 import { minimumPaymentOf, statementDebtOf, periodSpendOf } from '../../utils/cardStatement';
+import { recurringAmount } from '../../utils/monthPlan';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
 import { ChevronDown, Wallet } from 'lucide-react';
-
-const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
 
 // "Bu ay ne kadar harcayabilirim?" — nakit akışına göre ay planı:
 // beklenen gelir − (sabit giderler + taksitler + kart ekstreleri + kartsız diğer harcamalar) = serbest para
@@ -32,12 +31,9 @@ export function useBudgetPlan() {
       const paidOut = fixed + loans + minimums + spent;
       return { income, received: income, incomePending: 0, paidOut, balance: free, pending: 0, fixed, loans, cards: minimums, spent, saved, free, daily: 0, daysLeft: 0, cardPeriod: 0, minimums };
     }
-    const byCard = (creditor: string) =>
-      creditCards.some((c) => norm(creditor).includes(norm(c.bank)) || norm(creditor).includes(norm(c.name)));
-
     // Beklenen gelir: düzenli gelirlerin tamamı (henüz yatmamış olsa da) + bu ay girilen diğer gelirler
     const recurringIncomes = recurring.filter((r) => r.active && r.type === 'income');
-    const recurringIncome = recurringIncomes.reduce((s, r) => s + r.amount, 0);
+    const recurringIncome = recurringIncomes.reduce((s, r) => s + recurringAmount(r, month), 0);
     // Elle girilmiş gelir bir düzenli gelirle aynıysa (yakın tutar) o zaten düzenli gelirde sayıldı
     const otherIncome = thisMonth
       .filter(
@@ -68,14 +64,14 @@ export function useBudgetPlan() {
           !r.skipMonths?.includes(month) &&
           !thisMonth.some((t) => t.id === `rec-${r.id}-${month}`)
       )
-      .reduce((s, r) => s + r.amount, 0);
+      .reduce((s, r) => s + recurringAmount(r, month), 0);
     // Kartla ödenmeyen, bu ay henüz ödenmemiş taksitler
     const loans = installments
       .filter((i) => {
         const total = i.schedule ? i.schedule.length : i.totalInstallments;
         const active = !total || (i.remainingInstallments ?? 0) > 0;
         const paid = thisMonth.some((t) => t.installmentInfo?.installmentId === i.id);
-        return active && !paid && !byCard(i.creditor);
+        return active && !paid && !i.flexible && i.startDate.slice(0, 7) <= month;
       })
       .reduce((s, i) => s + (i.schedule ? i.schedule.find((x) => !x.paid)?.amount ?? 0 : i.monthlyAmount), 0);
     // Kartlar: kalan asgari ödemeler (ödeme yapıldıkça azalır)

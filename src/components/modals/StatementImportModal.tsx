@@ -104,6 +104,8 @@ export const StatementImportModal: React.FC<{ onClose: () => void; initialCardId
       dueDay: due ? Number(due.slice(8, 10)) : card.dueDay,
       limit: summary.limit ?? card.limit,
       statementMinimum: summary.minimumPayment,
+      // Bu ekstreye giren taksitler plandan düşer
+      installmentSchedule: cut ? card.installmentSchedule?.filter((s) => s.month > cut.slice(0, 7)) : card.installmentSchedule,
       // Ekstredeki taksitlerin kalanları (ör. 4/6 → 2 taksit daha) kullanılabilir limitten düşer
       futureInstallments: Math.round(
         (lines ?? []).reduce((s, l) => s + (l.remaining ?? (l.installment ? l.amount * (l.installment.total - l.installment.current) : 0)), 0) * 100

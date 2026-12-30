@@ -44,6 +44,9 @@ export function mergeVault(
     recurring: mergeList(b?.recurring, local.recurring, remote.recurring),
     assets: mergeList(b?.assets, local.assets, remote.assets),
     assetHistory: mergeList(b?.assetHistory, local.assetHistory, remote.assetHistory).sort((x, y) => x.id.localeCompare(y.id)),
+    // Eski sürüm kullanan cihaz bu alanı göndermez; o zaman buradaki korunur
+    planSettings:
+      !remote.planSettings || (b && JSON.stringify(local.planSettings) !== JSON.stringify(b.planSettings)) ? local.planSettings : remote.planSettings,
     currency: b && local.currency !== b.currency ? local.currency : remote.currency
   };
 }

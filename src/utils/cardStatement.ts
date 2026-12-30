@@ -13,6 +13,22 @@ export function lastStatementKey(card: Pick<CreditCardAccount, 'statementDay'>, 
 
 export const statementDebtOf = (card: CreditCardAccount) => card.statementDebt ?? card.currentDebt;
 
+// Hesap kesildi: güncel borç + bu ekstreye giren taksitler yeni ekstre borcu olur
+export function cutStatement(card: CreditCardAccount, key: string): CreditCardAccount {
+  const arrived = (card.installmentSchedule ?? []).filter((s) => s.month <= key).reduce((s, x) => s + x.amount, 0);
+  const debt = Math.round((card.currentDebt + arrived) * 100) / 100;
+  return {
+    ...card,
+    currentDebt: debt,
+    statementDebt: debt,
+    statementTotal: debt,
+    statementKey: key,
+    statementMinimum: undefined,
+    installmentSchedule: card.installmentSchedule?.filter((s) => s.month > key),
+    futureInstallments: card.futureInstallments === undefined ? undefined : Math.max(0, Math.round((card.futureInstallments - arrived) * 100) / 100)
+  };
+}
+
 // Dönem içi (henüz ekstreye girmemiş) harcama
 export const periodSpendOf = (card: CreditCardAccount) => Math.max(0, card.currentDebt - statementDebtOf(card));
 

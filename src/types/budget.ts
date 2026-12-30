@@ -17,6 +17,8 @@ export interface Transaction {
   paymentMethod: PaymentMethod;
   isRecurring?: boolean;
   goalId?: string;
+  // Kart borcu ödemesinde borcu düşen kart (kayıt silinirse borç geri gelir)
+  paidCardId?: string;
   // Kredi kartıyla yapılan harcamada hangi kart (borcu bu karta eklenir)
   cardId?: string;
   // Sayıldığı bütçe ayı (YYYY-MM); boşsa tarihin ayı. Ay sonu maaşı sonraki aya sayılır.
@@ -95,6 +97,8 @@ export interface InstallmentDebt {
   schedule?: InstallmentScheduleItem[];
   // Aylık faiz oranı (%), biliniyorsa; borç planında erken kapatma kazancı için
   monthlyInterestRate?: number;
+  // Belirli günü olmayan borç (ör. ustaya borç): para artınca ödenmesi önerilir
+  flexible?: boolean;
 }
 
 export interface CreditCardAccount {
@@ -117,6 +121,8 @@ export interface CreditCardAccount {
   statementMinimum?: number;
   // Henüz ekstreye girmemiş taksitlerin toplamı; banka bunu limitten düşer
   futureInstallments?: number;
+  // Gelmemiş taksitlerin hangi ekstrede geleceği (biliniyorsa); hesap kesilince borca eklenir
+  installmentSchedule?: { month: string; amount: number }[];
   notes?: string;
 }
 
@@ -136,6 +142,8 @@ export interface RecurringItem {
   countForNextMonth?: boolean;
   // Kullanıcının o ay için sildiği (yeniden oluşturulmayacak) aylar, YYYY-MM
   skipMonths?: string[];
+  // Bazı aylarda farklı olan tutar (ör. birkaç ay indirimli kira), YYYY-MM → tutar
+  overrides?: Record<string, number>;
 }
 
 // Elde tutulan birikim: altın (gram/ayar ya da sikke adedi), döviz veya TL
@@ -171,6 +179,11 @@ export interface AssetSnapshot {
   total: number; // TL
 }
 
+export interface PlanSettings {
+  // Market, yakıt, fatura gibi günlük giderlere ayda ayrılan para (TL)
+  livingBudget: number;
+}
+
 export interface CloudVaultPayload {
   version: number;
   updatedAt: string;
@@ -183,6 +196,7 @@ export interface CloudVaultPayload {
   recurring?: RecurringItem[];
   assets?: AssetHolding[];
   assetHistory?: AssetSnapshot[];
+  planSettings?: PlanSettings;
   currency: Currency;
 }
 

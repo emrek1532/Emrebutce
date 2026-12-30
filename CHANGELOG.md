@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.0.0 — 30 Aralık 2026
+- Yeni ana ekran "Plan": ay ay para yetiyor mu, ne kadar boşta kalıyor, neyi ödemeli (asgari / tamamı / fazladan), ne kadar birikime ayırmalı; ödemeler tek dokunuşla işaretlenir, 12 ay ilerisi görünür
+- Aylık yaşam bütçesi, günü belli olmayan borçlar, bazı aylarda farklı tutar (ör. indirimli kira), kartta gelecek taksitlerin ekstre ayına göre borca eklenmesi
+- Hazır kurulum dosyasıyla sıfırdan başlama; kart ödemesi silinince borcun geri gelmesi; banka adı kartla aynı olan kredilerin hesaba katılması
+
 ## 1.7.0 — 30 Aralık 2026
 - Sade görünüm (varsayılan): ana sayfada yalnızca harcayabileceğin para, yaklaşan ödemeler ve son 3 işlem; telefonda 3 düğmeli menü (Özet, Ödemeler, Diğer)
 - Hızlı harcama: tutar + kategori + Kaydet; diğer alanlar "Detay"da. Eski ekranlar Diğer → "Sade görünüm" kapatılınca geri gelir; veriler ve hesaplar aynı

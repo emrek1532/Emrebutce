@@ -2,7 +2,8 @@
 // Telefon bildirimi açıksa bu liste (ad, tutar, gün) sunucuya gönderilir; sunucu her sabah 09:00'da
 // 3 gün kala, 1 gün kala ve ödeme günü bildirim atar. Diğer veriler şifreli kasada kalır.
 import type { CreditCardAccount, InstallmentDebt, RecurringItem, Transaction } from '../types/budget';
-import { budgetMonthOf, monthKeyOf } from './budgetMonth';
+import { recurringAmount } from './monthPlan';
+import { budgetMonthOf, monthKeyOf, shiftMonthKey } from './budgetMonth';
 import { callRpc, SUPABASE_URL } from './cloudStore';
 import { minimumPaymentOf, statementDebtOf } from './cardStatement';
 
@@ -14,6 +15,12 @@ export interface PaymentReminder {
   // Bu ay zaten ödendiyse o ay hatırlatılmaz
   skipMonth?: string;
 }
+
+// Kalemin sıradaki ödemesinin ayı (günü geçtiyse sonraki ay)
+const nextMonthOf = (day: number) => {
+  const now = new Date();
+  return now.getDate() > day ? shiftMonthKey(monthKeyOf(now), 1) : monthKeyOf(now);
+};
 
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
 
@@ -37,18 +44,17 @@ export function buildReminders(data: {
   for (const i of data.installments) {
     const total = i.schedule ? i.schedule.length : i.totalInstallments;
     if (total && (i.remainingInstallments ?? 0) <= 0) continue;
-    // Kartla ödenen taksit zaten kart ekstresinde: ayrıca hatırlatma
-    const creditor = norm(i.creditor);
-    if (data.creditCards.some((c) => creditor.includes(norm(c.bank)) || creditor.includes(norm(c.name)))) continue;
+    // Belirli günü olmayan borç hatırlatılmaz
+    if (i.flexible) continue;
     const amount = i.schedule ? i.schedule.find((s) => !s.paid)?.amount ?? 0 : i.monthlyAmount;
-    const paid = data.transactions.some((t) => t.installmentInfo?.installmentId === i.id && t.date.startsWith(month));
+    const paid = data.transactions.some((t) => t.installmentInfo?.installmentId === i.id && budgetMonthOf(t) === month);
     list.push({ id: `inst-${i.id}`, title: i.title, amount, day: i.paymentDayOfMonth, skipMonth: paid ? month : undefined });
   }
 
   for (const r of data.recurring) {
     if (!r.active || r.type !== 'expense' || r.paymentMethod === 'Kredi Kartı') continue;
     const posted = data.transactions.some((t) => t.id.startsWith(`rec-${r.id}-`) && budgetMonthOf(t) === month);
-    list.push({ id: `rec-${r.id}`, title: r.title, amount: r.amount, day: r.dayOfMonth, skipMonth: posted ? month : undefined });
+    list.push({ id: `rec-${r.id}`, title: r.title, amount: recurringAmount(r, posted ? month : nextMonthOf(r.dayOfMonth)), day: r.dayOfMonth, skipMonth: posted ? month : undefined });
   }
   return list.filter((r) => r.amount > 0);
 }

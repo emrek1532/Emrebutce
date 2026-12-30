@@ -50,10 +50,10 @@ export const MobileLayout: React.FC<Props> = ({
     { id: 'cards', label: 'Kartlar', icon: CreditCard },
     { id: 'installments', label: 'Borçlar', icon: Landmark }
   ];
-  // Sade görünüm: Özet · Ödemeler (kartlar + borçlar) · Diğer
+  // Sade görünüm: Plan · Borçlar (kartlar + taksitler) · Birikim · Diğer
   const isPayments = activeTab === 'cards' || activeTab === 'installments';
   const NAV: NavItem[] = simple
-    ? [FULL_NAV[0], { id: activeTab === 'installments' ? 'installments' : 'cards', label: 'Ödemeler', icon: CreditCard }]
+    ? [{ ...FULL_NAV[0], label: 'Plan' }, { id: activeTab === 'installments' ? 'installments' : 'cards', label: 'Borçlar', icon: CreditCard }, { id: 'goals', label: 'Birikim', icon: PiggyBank }]
     : FULL_NAV;
   const inMore = !NAV.some((n) => n.id === activeTab);
   const syncText = syncConfig.status === 'error' ? 'Eşitlenemedi' : syncConfig.status === 'syncing' ? 'Eşitleniyor…' : 'Eşitlendi';
@@ -167,7 +167,7 @@ export const MobileLayout: React.FC<Props> = ({
 
       {/* Alt menü */}
       <nav className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md shadow-[0_-4px_24px_rgba(10,48,88,0.08)] border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
-        <div className={`max-w-lg mx-auto grid ${simple ? 'grid-cols-3' : 'grid-cols-6'} px-1`}>
+        <div className={`max-w-lg mx-auto grid ${simple ? 'grid-cols-4' : 'grid-cols-6'} px-1`}>
           {[...NAV, { id: 'more' as const, label: 'Diğer', icon: LayoutGrid }].map((n) => {
             const active = n.id === 'more' ? inMore || moreOpen : activeTab === n.id && !moreOpen;
             const Icon = n.icon;
@@ -211,10 +211,12 @@ export const MobileLayout: React.FC<Props> = ({
                     <ChevronRight className="w-4 h-4 text-neutral-400" />
                   </button>
                 ))}
+              {!simple && (
               <button type="button" className={moreItem} onClick={() => go('goals')}>
                 <PiggyBank className="w-5 h-5 text-amber-500" /> <span className="flex-1 text-left">Birikim & Hedefler</span>
                 <ChevronRight className="w-4 h-4 text-neutral-400" />
               </button>
+              )}
               <button type="button" className={moreItem} onClick={() => go('guide')}>
                 <BookOpen className="w-5 h-5 text-indigo-500" /> <span className="flex-1 text-left">Kullanım Kılavuzu</span>
                 <ChevronRight className="w-4 h-4 text-neutral-400" />
