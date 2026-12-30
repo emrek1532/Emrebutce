@@ -3,7 +3,7 @@ import { useBudget } from '../../context/BudgetContext';
 import { Transaction } from '../../types/budget';
 import { FilterBar } from '../common/FilterBar';
 import { TransactionTable } from '../common/TransactionTable';
-import { OverviewPanel } from '../common/OverviewPanel';
+import { PlanHome } from '../home/PlanHome';
 import { TxHeader } from '../common/TxHeader';
 import { AskBox } from '../common/AskBox';
 import { StatCards } from '../home/StatCards';
@@ -44,9 +44,9 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
   const name = familyMembers.find((m) => m.name !== 'Ortak')?.name ?? '';
   const [title, subtitle] =
     activeTab === 'overview'
-      ? [`Genel Bakış`, 'Bütçenin genel durumunu buradan takip edebilirsin.']
+      ? ['Plan', 'Bu ay para yetiyor mu, sırada ne var?']
       : TITLES[activeTab] ?? [TABS.find((t) => t.id === activeTab)?.label ?? '', ''];
-  const showMonth = activeTab === 'overview' || activeTab === 'transactions' || activeTab === 'reports';
+  const showMonth = activeTab === 'transactions' || activeTab === 'reports';
   const iconBtn =
     'relative w-10 h-10 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center shadow-xs transition-colors';
 
@@ -89,10 +89,12 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
               )}
             </div>
             {showMonth && <MonthSelect className="h-10" />}
+            {activeTab === 'transactions' && (
             <button type="button" onClick={exportCsv} className={`${iconBtn} xl:w-auto xl:px-4 xl:gap-2`} title="CSV İndir">
               <Download className="w-4 h-4" />
               <span className="hidden xl:inline text-sm font-semibold">CSV İndir</span>
             </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -120,7 +122,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
 
         <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
           <Suspense fallback={<div className="h-40 rounded-3xl bg-neutral-100 dark:bg-neutral-900" aria-busy="true" />}>
-          {activeTab === 'overview' && <OverviewPanel onEditTx={edit} />}
+          {activeTab === 'overview' && <PlanHome />}
 
           {activeTab === 'transactions' && (
             <div className="space-y-4">

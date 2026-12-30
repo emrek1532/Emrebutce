@@ -2,10 +2,9 @@ import React from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { ActiveTab } from '../../types/budget';
 import { TABS, useActiveTab } from '../../utils/activeTab';
-import { setSimpleMode, useSimpleMode } from '../../utils/viewMode';
 import { APP_VERSION } from '../../version';
 import { applyUpdate, fetchLiveVersion } from '../../utils/appUpdate';
-import { ArrowLeftRight, BarChart3, CreditCard, Home, Landmark, PiggyBank, ShieldCheck, Smartphone, Wallet, ArrowRight, Feather, BookOpen } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, CreditCard, Home, Landmark, PiggyBank, ShieldCheck, Smartphone, Wallet, BookOpen } from 'lucide-react';
 
 const ICONS: Record<ActiveTab, React.ElementType> = {
   overview: Home,
@@ -21,7 +20,6 @@ const ICONS: Record<ActiveTab, React.ElementType> = {
 export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void }> = ({ onOpenSync, onOpenShare }) => {
   const { syncConfig } = useBudget();
   const [activeTab, setActiveTab] = useActiveTab();
-  const simple = useSimpleMode();
   const item = (active: boolean) =>
     `w-full flex items-center justify-center xl:justify-start gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-colors ${
       active
@@ -64,28 +62,12 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
           <BookOpen className="w-5 h-5 shrink-0" />
           <span className="hidden xl:inline">Kullanım Kılavuzu</span>
         </button>
-        <button type="button" role="switch" aria-checked={simple} title={simple ? 'Sade görünüm açık' : 'Sade görünüm kapalı'} onClick={() => setSimpleMode(!simple)} className={item(false)}>
-          <Feather className={`w-5 h-5 shrink-0 ${simple ? 'text-lime-300' : ''}`} />
-          <span className="hidden xl:inline">Sade görünüm: {simple ? 'açık' : 'kapalı'}</span>
-        </button>
-        <button type="button" title="Telefona bağla" onClick={onOpenShare} className={`${item(false)} ${simple ? '' : 'xl:hidden'}`}>
+        <button type="button" title="Telefona bağla" onClick={onOpenShare} className={item(false)}>
           <Smartphone className="w-5 h-5 shrink-0" />
           <span className="hidden xl:inline">Telefona bağla</span>
         </button>
       </div>
 
-      <div className={`hidden ${simple ? '' : 'xl:block'} shrink-0 mt-auto relative overflow-hidden rounded-2xl p-4 bg-white/10 border border-white/15`}>
-        <Smartphone className="relative w-6 h-6 text-lime-300 mb-2" />
-        <p className="relative text-sm font-bold text-white leading-snug">Telefonunda da kullan</p>
-        <p className="relative text-[11px] text-sky-100/80 mt-1">Linki paylaş, eşinle aynı bütçeyi gör.</p>
-        <button
-          type="button"
-          onClick={onOpenShare}
-          className="relative mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-lime-300 hover:bg-lime-200 text-sky-950 text-xs font-semibold"
-        >
-          Bağla <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
       <button
         type="button"
         onClick={async () => {
@@ -95,7 +77,7 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
           } else if (live) alert(`Güncelsin: v${APP_VERSION}`);
           else if (confirm('Sürüm kontrol edilemedi. Önbelleği temizleyip yeniden yüklensin mi?')) applyUpdate();
         }}
-        className={`mt-auto ${simple ? '' : 'xl:mt-3'} pt-3 text-center text-[10px] font-medium text-sky-100/80 hover:text-white`}
+        className="mt-auto pt-3 text-center text-xs text-sky-100/80 hover:text-white"
         title="Güncellemeleri denetle"
       >
         <span className="hidden xl:inline">Cebim </span>v{APP_VERSION}

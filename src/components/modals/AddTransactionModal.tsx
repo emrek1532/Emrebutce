@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Currency, PaymentMethod, Transaction, TransactionType } from '../../types/budget';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from '../../data/initialData';
-import { X, PlusCircle, ArrowDownCircle, ArrowUpCircle, Mic, Square, PiggyBank, MessageSquareText } from 'lucide-react';
+import { X, ArrowDownCircle, ArrowUpCircle, Mic, Square, PiggyBank, MessageSquareText } from 'lucide-react';
 import { parseBankSms } from '../../utils/smsParser';
 import { guessExpenseCategory } from '../../utils/voiceTransaction';
 import { categoriesByUse, lastMember, localToday, rememberMember } from '../../utils/quickEntry';
-import { useSimpleMode } from '../../utils/viewMode';
+import { AmountField, AmountKeys } from '../common/AmountPad';
+import { PayPicker } from '../common/PayPicker';
+import { showAmount } from '../../utils/amountInput';
 import { learnedCategory } from '../../utils/categoryMemory';
 import { isVoiceSupported, listenOnce, parseVoiceTransaction, VoiceSession } from '../../utils/voiceTransaction';
 
@@ -34,11 +36,9 @@ export const AddTransactionModal: React.FC<Props> = ({
   prefill
 }) => {
   const { addTransaction, updateTransaction, familyMembers, savingsGoals, creditCards, transactions, currency: activeCurrency } = useBudget();
-  const simple = useSimpleMode();
-  // Sade görünümde yeni işlem kısa formla açılır; "Detay" tüm alanları gösterir
+  // Yeni işlem kısa formla açılır; "Detay" tüm alanları gösterir
   const [details, setDetails] = useState(false);
-  const [allCategories, setAllCategories] = useState(false);
-  const quick = simple && !details && !editTransaction;
+  const quick = !details && !editTransaction;
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
   const [smsText, setSmsText] = useState('');
@@ -80,12 +80,11 @@ export const AddTransactionModal: React.FC<Props> = ({
     setAmount(editTransaction ? String(editTransaction.amount) : '');
     setCurrency(editTransaction?.currency || activeCurrency);
     setCategory(editTransaction?.category || defaultCategory(t));
-    setMember(editTransaction?.member || (simple && lastMember(familyMembers.map((m) => m.name))) || familyMembers[0]?.name || 'Ortak');
+    setMember(editTransaction?.member || lastMember(familyMembers.map((m) => m.name)) || familyMembers[0]?.name || 'Ortak');
     setDetails(!!prefill);
-    setAllCategories(false);
     setDate(editTransaction?.date || localToday());
     setDescription(editTransaction?.description || '');
-    setPaymentMethod(editTransaction?.paymentMethod || (simple && creditCards.length === 0 ? 'Nakit' : 'Kredi Kartı'));
+    setPaymentMethod(editTransaction?.paymentMethod || (creditCards.length === 0 ? 'Nakit' : 'Kredi Kartı'));
     setIsRecurring(editTransaction?.isRecurring || false);
     setGoalId(editTransaction?.goalId || '');
     // Yeni harcamada en son kartla girilen harcamanın kartı seçili gelir (yoksa ilk kart)
@@ -198,12 +197,8 @@ export const AddTransactionModal: React.FC<Props> = ({
       return;
     }
 
-    // Sade görünümde açıklama yazılmadıysa kategori adı kullanılır
-    const text = description.trim() || (simple ? category : '');
-    if (!text) {
-      alert('Lütfen bir açıklama giriniz.');
-      return;
-    }
+    // Açıklama yazılmadıysa kategori adı kullanılır
+    const text = description.trim() || category;
 
     if (editTransaction) {
       updateTransaction({
@@ -227,7 +222,7 @@ export const AddTransactionModal: React.FC<Props> = ({
             : undefined
       });
     } else {
-      if (simple) rememberMember(member);
+      rememberMember(member);
       addTransaction({
         type,
         amount: numAmount,
@@ -251,76 +246,67 @@ export const AddTransactionModal: React.FC<Props> = ({
   };
 
   const currentCategoryList = categoriesFor(type);
-  const card = creditCards.find((c) => c.id === cardId);
-  // İlk bakışta en sık kullanılan 5 kategori + "Diğer" (Kaydet düğmesi klavyenin altında kalmasın)
   const sortedCategories = categoriesByUse(currentCategoryList, transactions, type);
-  const quickCategories = allCategories
-    ? sortedCategories
-    : [...sortedCategories.filter((c) => c !== defaultCategory(type)).slice(0, 5), defaultCategory(type)];
-  const dateLabel = date === localToday() ? 'Bugün' : date.split('-').reverse().join('.');
-  const chip = (on: boolean) =>
-    `px-3.5 py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
-      on
-        ? 'bg-sky-600 border-sky-600 text-white'
-        : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200'
-    }`;
+  const pill = 'h-10 min-w-0 px-3 rounded-full bg-neutral-100 dark:bg-neutral-800 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 pb-[env(safe-area-inset-bottom)] sm:p-4 animate-in fade-in duration-200">
-      <div className="w-full sm:max-w-lg bg-white dark:bg-neutral-900 rounded-t-2xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-100 dark:border-neutral-800">
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              {editTransaction ? 'İşlemi Düzenle' : quick ? (type === 'expense' ? 'Harcama ekle' : 'İşlem ekle') : 'Yeni İşlem Kaydı'}
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-          >
+    <div className="overlay z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 pb-[env(safe-area-inset-bottom)] sm:p-4 animate-in fade-in duration-200">
+      <div role="dialog" aria-label={editTransaction ? 'İşlemi düzenle' : 'Yeni işlem'} className="w-full sm:max-w-lg bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-full flex flex-col">
+        <div className="flex items-center gap-2 px-4 pt-3 pb-2">
+          {quick ? (
+            <div className="flex-1 flex gap-1" role="group" aria-label="Tür">
+              {([['expense', 'Harcama'], ['income', 'Gelir']] as const).map(([t, label]) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={type === t}
+                  onClick={() => selectType(t)}
+                  className={`h-10 px-4 rounded-full font-bold ${type === t ? 'bg-sky-900 text-white' : 'text-neutral-600 dark:text-neutral-400'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h3 className="flex-1 text-lg font-bold">{editTransaction ? 'İşlemi düzenle' : 'Yeni işlem'}</h3>
+          )}
+          {quick && isVoiceSupported() && (
+            <button
+              type="button"
+              title="Sesle doldur"
+              aria-label="Sesle doldur"
+              onClick={() => {
+                setDetails(true);
+                startVoice();
+              }}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-sky-700 dark:text-sky-300"
+            >
+              <Mic className="w-5 h-5" />
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Kapat" className="w-10 h-10 rounded-full flex items-center justify-center text-neutral-500">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className={`px-4 pt-1 pb-3 overflow-y-auto ${quick ? 'space-y-2.5' : 'space-y-4'}`}>
           {quick ? (
           <>
-            <div className="flex items-stretch gap-2">
-              <div className="flex-1 min-w-0 flex items-center gap-2 px-4 rounded-2xl border border-neutral-300 dark:border-neutral-700 focus-within:ring-2 focus-within:ring-sky-500">
-                <span className="text-2xl font-bold text-neutral-400">₺</span>
-                <input
-                  type="number"
-                  step="any"
-                  inputMode="decimal"
-                  autoFocus
-                  required
-                  aria-label="Tutar"
-                  placeholder="0"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full min-w-0 py-3 text-3xl font-extrabold tabular-nums bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none"
-                />
-              </div>
-              {isVoiceSupported() && (
-                <button
-                  type="button"
-                  title="Sesle doldur"
-                  aria-label="Sesle doldur"
-                  onClick={() => {
-                    setDetails(true);
-                    startVoice();
-                  }}
-                  className="w-14 shrink-0 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 flex items-center justify-center"
-                >
-                  <Mic className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Kategori">
-              {quickCategories.map((cat) => (
+            <AmountField value={amount} onChange={setAmount} />
+            {type === 'expense' && (
+              <PayPicker
+                cards={creditCards}
+                method={paymentMethod}
+                cardId={cardId}
+                onPick={(m, id) => {
+                  setPaymentMethod(m);
+                  setCardId(id);
+                }}
+              />
+            )}
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4" role="group" aria-label="Kategori">
+              {sortedCategories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -329,34 +315,31 @@ export const AddTransactionModal: React.FC<Props> = ({
                     setCategory(cat);
                     setCategoryTouched(true);
                   }}
-                  className={chip(category === cat)}
+                  className={`shrink-0 h-10 px-3.5 rounded-full text-sm font-semibold ${category === cat ? 'bg-sky-700 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
                 >
                   {cat}
                 </button>
               ))}
-              {!allCategories && (
-                <button type="button" onClick={() => setAllCategories(true)} className="px-3 py-2.5 text-sm font-semibold text-sky-600 dark:text-sky-400">
-                  Daha fazla…
-                </button>
-              )}
             </div>
-
-            {creditCards.length > 0 && (
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Ödeme">
-                <button type="button" aria-pressed={paymentMethod === 'Kredi Kartı'} onClick={() => setPaymentMethod('Kredi Kartı')} className={`${chip(paymentMethod === 'Kredi Kartı')} truncate`}>
-                  {card ? `${card.bank} ${card.name}` : 'Kredi kartı'}
-                </button>
-                <button type="button" aria-pressed={paymentMethod !== 'Kredi Kartı'} onClick={() => setPaymentMethod('Nakit')} className={chip(paymentMethod !== 'Kredi Kartı')}>
-                  Nakit / Banka
-                </button>
-              </div>
-            )}
-
-            <button type="submit" className="w-full py-3.5 text-base font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-2xl">
-              Kaydet
-            </button>
-            <button type="button" onClick={() => setDetails(true)} className="w-full py-1 text-sm text-neutral-500">
-              {dateLabel} · {member} · <span className="font-semibold text-sky-600 dark:text-sky-400">Detay (gelir, tarih, taksit, SMS…)</span>
+            <div className="flex items-center gap-1.5 text-sm">
+              <input type="date" aria-label="Tarih" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${pill} flex-1`} />
+              {type === 'expense' && paymentMethod === 'Kredi Kartı' ? (
+                <select aria-label="Taksit" value={cardInstallments} onChange={(e) => setCardInstallments(Number(e.target.value))} className={pill}>
+                  <option value={1}>Peşin</option>
+                  {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
+                    <option key={n} value={n}>
+                      {n} taksit
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <button type="button" onClick={() => setDetails(true)} className="h-10 px-2 font-semibold text-sky-700 dark:text-sky-300">
+                Detay
+              </button>
+            </div>
+            <AmountKeys value={amount} onChange={setAmount} />
+            <button type="submit" disabled={!(Number(amount) > 0)} className="w-full h-12 text-base font-bold rounded-2xl bg-lime-300 text-sky-950 disabled:opacity-50">
+              {Number(amount) > 0 ? `${showAmount(amount)} ₺ kaydet` : 'Tutarı yaz'}
             </button>
           </>
           ) : (
@@ -506,11 +489,10 @@ export const AddTransactionModal: React.FC<Props> = ({
           {/* Description */}
           <div>
             <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-              {simple ? 'Açıklama (boş bırakılabilir)' : 'Açıklama *'}
+              Açıklama (boş bırakılabilir)
             </label>
             <input
               type="text"
-              required={!simple}
               placeholder="Örn: Haftalık market alışverişi, Kira vb."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -574,49 +556,32 @@ export const AddTransactionModal: React.FC<Props> = ({
               />
             </div>
 
-            {type === 'expense' && (
-            <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                Ödeme Yöntemi
-              </label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
-              >
-                <option value="Kredi Kartı">Kredi Kartı</option>
-                <option value="Banka Kartı">Banka Kartı</option>
-                <option value="Nakit">Nakit</option>
-                <option value="Havale/EFT">Havale / EFT</option>
-              </select>
-            </div>
-            )}
           </div>
 
           {type === 'expense' && !editTransaction && /kart.*(borc|borç|ödeme|odeme)|ekstre/i.test(description) && (
             <p className="text-[11px] rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 p-2">
-              Kart borcunu ödediysen buradan değil, <b>Kartlar → ilgili kart → Borç Öde</b> ile gir. Böylece kartın borcu da düşer ve harcama iki
+              Kart borcunu ödediysen buradan değil, <b>Plan'daki ödemeler listesinden</b> ile gir. Böylece kartın borcu da düşer ve harcama iki
               kez sayılmaz.
             </p>
           )}
 
+          {type === 'expense' && (
+            <div>
+              <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">Neyle ödedin? (kart seçersen borcu o karta eklenir)</p>
+              <PayPicker
+                cards={creditCards}
+                method={paymentMethod}
+                cardId={cardId}
+                onPick={(m, id) => {
+                  setPaymentMethod(m);
+                  setCardId(id);
+                }}
+              />
+            </div>
+          )}
+
           {type === 'expense' && paymentMethod === 'Kredi Kartı' && creditCards.length > 0 && (
             <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                Hangi kart? (borcu bu karta eklenir)
-              </label>
-              <select
-                value={cardId}
-                onChange={(e) => setCardId(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
-              >
-                {creditCards.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.bank} {c.name}
-                  </option>
-                ))}
-                <option value="">Kart belirtme (borca ekleme)</option>
-              </select>
               <div className="mt-2 flex items-center gap-2">
                 <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300">Taksit</label>
                 <select
@@ -641,20 +606,9 @@ export const AddTransactionModal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Submit */}
-          <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
-            >
-              Vazgeç
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-700 rounded-lg transition-colors"
-            >
-              {editTransaction ? 'Değişiklikleri Kaydet' : 'İşlemi Ekle'}
+          <div className="sticky -bottom-3 -mx-4 px-4 pt-3 pb-3 bg-white dark:bg-neutral-900 border-t border-neutral-100 dark:border-neutral-800">
+            <button type="submit" className="w-full h-12 text-base font-bold rounded-2xl bg-lime-300 text-sky-950">
+              {editTransaction ? 'Değişiklikleri kaydet' : 'Kaydet'}
             </button>
           </div>
           </>

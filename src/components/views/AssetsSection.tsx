@@ -227,7 +227,7 @@ const AssetModal: React.FC<{
   const input = 'w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div className="overlay z-50 flex items-center justify-center bg-black/60 p-4">
       <form
         onSubmit={(e) => {
           e.preventDefault();
