@@ -265,7 +265,6 @@ export const CloudSyncModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <input
                   type="file"
                   ref={fileInputRef}
-                  accept=".json,.enc.json"
                   onChange={handleFileChange}
                   className="hidden"
                 />

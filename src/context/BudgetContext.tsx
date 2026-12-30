@@ -1243,6 +1243,9 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } else if (Array.isArray(parsed)) {
         // Plain transactions array
         setTransactions(parsed);
+      } else {
+        // Sessizce hiçbir şey yapmamak "yükledim ama boş" sanılmasına yol açıyordu
+        throw new Error('Bu dosya bir Cebim yedeği ya da kurulum dosyası değil.');
       }
     } catch (err: any) {
       alert(`Yedek yükleme hatası: ${err.message || 'Geçersiz dosya veya anahtar.'}`);

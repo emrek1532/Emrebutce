@@ -3,6 +3,9 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.0.1 — 30 Aralık 2026
+- Boş Plan ekranında "Kurulum dosyamı yükle" düğmesi; telefonun dosyayı seçtirmemesi giderildi, yanlış dosyada açık uyarı çıkar
+
 ## 2.0.0 — 30 Aralık 2026
 - Yeni ana ekran "Plan": ay ay para yetiyor mu, ne kadar boşta kalıyor, neyi ödemeli (asgari / tamamı / fazladan), ne kadar birikime ayırmalı; ödemeler tek dokunuşla işaretlenir, 12 ay ilerisi görünür
 - Aylık yaşam bütçesi, günü belli olmayan borçlar, bazı aylarda farklı tutar (ör. indirimli kira), kartta gelecek taksitlerin ekstre ayına göre borca eklenmesi
