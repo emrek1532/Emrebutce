@@ -5,6 +5,7 @@ import { FilterBar } from '../common/FilterBar';
 import { TransactionTable } from '../common/TransactionTable';
 import { OverviewPanel } from '../common/OverviewPanel';
 import { useActiveTab } from '../../utils/activeTab';
+import { setSimpleMode, useSimpleMode } from '../../utils/viewMode';
 import { APP_VERSION } from '../../version';
 import { applyUpdate, fetchLiveVersion } from '../../utils/appUpdate';
 import { TxHeader } from '../common/TxHeader';
@@ -13,7 +14,7 @@ import { AddTransactionModal } from '../modals/AddTransactionModal';
 import { GoalsView } from '../views/GoalsView';
 import { GuideView } from '../views/GuideView';
 import { InstallmentsView } from '../views/InstallmentsView';
-import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, Landmark, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen } from 'lucide-react';
+import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, Landmark, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen, Feather } from 'lucide-react';
 import { ActiveTab } from '../../types/budget';
 
 interface Props {
@@ -40,13 +41,20 @@ export const MobileLayout: React.FC<Props> = ({
     window.scrollTo({ top: 0 });
   };
   // Alt menü: sık kullanılan sekmeler; Birikim ve ayarlar "Diğer"de
-  const NAV: { id: ActiveTab; label: string; icon: React.ElementType }[] = [
+  const simple = useSimpleMode();
+  type NavItem = { id: ActiveTab; label: string; icon: React.ElementType };
+  const FULL_NAV: NavItem[] = [
     { id: 'overview', label: 'Özet', icon: Home },
     { id: 'transactions', label: 'İşlemler', icon: ArrowLeftRight },
     { id: 'reports', label: 'Raporlar', icon: BarChart3 },
     { id: 'cards', label: 'Kartlar', icon: CreditCard },
     { id: 'installments', label: 'Borçlar', icon: Landmark }
   ];
+  // Sade görünüm: Özet · Ödemeler (kartlar + borçlar) · Diğer
+  const isPayments = activeTab === 'cards' || activeTab === 'installments';
+  const NAV: NavItem[] = simple
+    ? [FULL_NAV[0], { id: activeTab === 'installments' ? 'installments' : 'cards', label: 'Ödemeler', icon: CreditCard }]
+    : FULL_NAV;
   const inMore = !NAV.some((n) => n.id === activeTab);
   const syncText = syncConfig.status === 'error' ? 'Eşitlenemedi' : syncConfig.status === 'syncing' ? 'Eşitleniyor…' : 'Eşitlendi';
   const moreItem = 'w-full flex items-center gap-3 px-4 py-3.5 text-sm font-semibold text-neutral-800 dark:text-neutral-200 active:bg-neutral-100 dark:active:bg-neutral-800';
@@ -115,6 +123,23 @@ export const MobileLayout: React.FC<Props> = ({
         {activeTab === 'goals' && <GoalsView />}
         {activeTab === 'guide' && <GuideView />}
 
+        {simple && isPayments && (
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-neutral-200/70 dark:bg-neutral-800">
+            {([['cards', 'Kartlar'], ['installments', 'Taksit & Faturalar']] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => go(id)}
+                className={`py-2.5 text-sm font-semibold rounded-xl ${
+                  activeTab === id ? 'bg-white dark:bg-neutral-900 text-sky-700 dark:text-sky-300 shadow-sm' : 'text-neutral-600 dark:text-neutral-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* TAB: INSTALLMENTS & DEBTS */}
         {activeTab === 'installments' && (
           <div className="space-y-6">
@@ -142,7 +167,7 @@ export const MobileLayout: React.FC<Props> = ({
 
       {/* Alt menü */}
       <nav className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md shadow-[0_-4px_24px_rgba(10,48,88,0.08)] border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
-        <div className="max-w-lg mx-auto grid grid-cols-6 px-1">
+        <div className={`max-w-lg mx-auto grid ${simple ? 'grid-cols-3' : 'grid-cols-6'} px-1`}>
           {[...NAV, { id: 'more' as const, label: 'Diğer', icon: LayoutGrid }].map((n) => {
             const active = n.id === 'more' ? inMore || moreOpen : activeTab === n.id && !moreOpen;
             const Icon = n.icon;
@@ -169,7 +194,7 @@ export const MobileLayout: React.FC<Props> = ({
       {moreOpen && (
         <div className="fixed inset-0 z-30 bg-black/40" onClick={() => setMoreOpen(false)}>
           <div
-            className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-t-3xl bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden"
+            className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-t-3xl bg-white dark:bg-neutral-900 shadow-2xl overflow-y-auto max-h-[calc(100dvh-8rem)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 pt-4 pb-2">
@@ -179,6 +204,13 @@ export const MobileLayout: React.FC<Props> = ({
               </button>
             </div>
             <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              {simple &&
+                FULL_NAV.filter((n) => n.id === 'transactions' || n.id === 'reports').map((n) => (
+                  <button key={n.id} type="button" className={moreItem} onClick={() => go(n.id)}>
+                    <n.icon className="w-5 h-5 text-sky-600" /> <span className="flex-1 text-left">{n.id === 'transactions' ? 'Tüm İşlemler' : n.label}</span>
+                    <ChevronRight className="w-4 h-4 text-neutral-400" />
+                  </button>
+                ))}
               <button type="button" className={moreItem} onClick={() => go('goals')}>
                 <PiggyBank className="w-5 h-5 text-amber-500" /> <span className="flex-1 text-left">Birikim & Hedefler</span>
                 <ChevronRight className="w-4 h-4 text-neutral-400" />
@@ -195,6 +227,13 @@ export const MobileLayout: React.FC<Props> = ({
                 <ShieldCheck className={`w-5 h-5 ${syncConfig.status === 'error' ? 'text-rose-500' : 'text-sky-600'}`} />
                 <span className="flex-1 text-left">Eşitleme & Yedek</span>
                 <span className={`text-xs font-medium ${syncConfig.status === 'error' ? 'text-rose-500' : 'text-neutral-400'}`}>{syncText}</span>
+              </button>
+              <button type="button" role="switch" aria-checked={simple} className={moreItem} onClick={() => setSimpleMode(!simple)}>
+                <Feather className="w-5 h-5 text-emerald-600" />
+                <span className="flex-1 text-left">Sade görünüm</span>
+                <span className={`w-10 h-6 rounded-full p-0.5 transition-colors ${simple ? 'bg-sky-600' : 'bg-neutral-300'}`}>
+                  <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${simple ? 'translate-x-4' : ''}`} />
+                </span>
               </button>
               <button type="button" className={moreItem} onClick={toggleDarkMode}>
                 {darkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-indigo-500" />}
