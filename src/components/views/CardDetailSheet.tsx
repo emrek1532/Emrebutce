@@ -8,11 +8,11 @@ import { FileText, Pencil, X } from 'lucide-react';
 // Karta dokununca açılan detay: özet, hızlı borç ödeme, ekstre yükleme, düzenleme ve bu kartla yapılan son harcamalar
 export const CardDetailSheet: React.FC<{
   card: CreditCardAccount;
-  gradient: string;
+  color: string;
   onClose: () => void;
   onEdit: () => void;
   onStatement: () => void;
-}> = ({ card, gradient, onClose, onEdit, onStatement }) => {
+}> = ({ card, color, onClose, onEdit, onStatement }) => {
   const { transactions, payCardDebt } = useBudget();
   const [custom, setCustom] = useState('');
   const money = (v: number) => formatCurrency(v, 'TRY');
@@ -37,12 +37,12 @@ export const CardDetailSheet: React.FC<{
   })();
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center pb-[env(safe-area-inset-bottom)] sm:pb-0" onClick={onClose}>
+    <div className="overlay z-50 bg-black/50 flex items-end sm:items-center justify-center pb-[env(safe-area-inset-bottom)] sm:pb-0" onClick={onClose}>
       <div
-        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-neutral-900 shadow-2xl"
+        className="w-full sm:max-w-lg max-h-full overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-neutral-900 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`relative overflow-hidden p-5 text-white bg-gradient-to-br ${gradient}`}>
+        <div className={`relative overflow-hidden p-5 text-white ${color}`}>
           <div className="relative flex items-start justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-white/80">{card.bank}</span>
@@ -83,6 +83,14 @@ export const CardDetailSheet: React.FC<{
               <span className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100">{money(period)}</span>
             </div>
           </div>
+
+          {card.limit > 0 && (
+            <p className="text-xs text-neutral-500 tabular-nums">
+              Kalan limit: {money(card.limit)} − borç {money(card.currentDebt)}
+              {(card.futureInstallments ?? 0) > 0 ? ` − gelmemiş taksit ${money(card.futureInstallments!)}` : ''}
+              {(card.futureInstallments ?? 0) < 0 ? ` + banka farkı ${money(-card.futureInstallments!)}` : ''} = {money(available)}
+            </p>
+          )}
 
           {card.currentDebt > 0 && (
             <div className="space-y-2">

@@ -6,7 +6,7 @@ let current: ActiveTab = 'overview';
 const listeners = new Set<() => void>();
 
 export const TABS: { id: ActiveTab; label: string; short: string }[] = [
-  { id: 'overview', label: 'Genel Bakış', short: 'Özet' },
+  { id: 'overview', label: 'Plan', short: 'Plan' },
   { id: 'transactions', label: 'Harcama & Gelirler', short: 'İşlemler' },
   { id: 'reports', label: 'Raporlar', short: 'Raporlar' },
   { id: 'cards', label: 'Kartlar', short: 'Kartlar' },

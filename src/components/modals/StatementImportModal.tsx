@@ -171,8 +171,8 @@ export const StatementImportModal: React.FC<{ onClose: () => void; initialCardId
 
   const input = 'px-2 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800';
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
-      <div className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl">
+    <div className="overlay z-50 flex items-center justify-center bg-black/60 p-3">
+      <div className="w-full max-w-2xl max-h-full flex flex-col bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-5 py-3 border-b border-neutral-100 dark:border-neutral-800">
           <h4 className="font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
             <FileText className="w-4 h-4 text-sky-600" /> Ekstre PDF'inden Harcama Ekle

@@ -15,8 +15,8 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
   onClose,
   children
 }) => (
-  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 pb-[env(safe-area-inset-bottom)] sm:p-4">
-    <div className="w-full sm:max-w-lg bg-white dark:bg-neutral-900 rounded-t-2xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+  <div className="overlay z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 pb-[env(safe-area-inset-bottom)] sm:p-4">
+    <div className="w-full sm:max-w-lg bg-white dark:bg-neutral-900 rounded-t-2xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden max-h-full flex flex-col">
       <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-100 dark:border-neutral-800">
         <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{title}</h3>
         <button
@@ -32,19 +32,14 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
   </div>
 );
 
-const ModalFooter: React.FC<{ onClose: () => void; submitLabel: string }> = ({ onClose, submitLabel }) => (
-  <div className="flex justify-end gap-2 pt-2">
-    <button
-      type="button"
-      onClick={onClose}
-      className="px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg"
-    >
-      Vazgeç
-    </button>
-    <button
-      type="submit"
-      className="px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg"
-    >
+const ModalFooter: React.FC<{ submitLabel: string; onDelete?: () => void }> = ({ submitLabel, onDelete }) => (
+  <div className="sticky -bottom-5 -mx-5 px-5 pt-3 pb-4 flex gap-2 bg-white dark:bg-neutral-900 border-t border-neutral-100 dark:border-neutral-800">
+    {onDelete && (
+      <button type="button" onClick={onDelete} className="h-12 px-5 font-semibold rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300">
+        Sil
+      </button>
+    )}
+    <button type="submit" className="flex-1 h-12 font-bold rounded-2xl bg-lime-300 text-sky-950">
       {submitLabel}
     </button>
   </div>
@@ -68,7 +63,7 @@ interface CardModalProps {
 }
 
 export const CreditCardModal: React.FC<CardModalProps> = ({ isOpen, onClose, editCard }) => {
-  const { addCreditCard, updateCreditCard, familyMembers } = useBudget();
+  const { deleteCreditCard, addCreditCard, updateCreditCard, familyMembers } = useBudget();
   const [bank, setBank] = useState('');
   const [name, setName] = useState('');
   const [member, setMember] = useState('');
@@ -156,7 +151,7 @@ export const CreditCardModal: React.FC<CardModalProps> = ({ isOpen, onClose, edi
         </div>
         <div>
           <label className={labelClass}>Bankadaki kullanılabilir limit (₺) — isteğe bağlı</label>
-          <input className={inputClass} inputMode="decimal" value={available} onChange={(e) => setAvailable(e.target.value)} placeholder="ör. 4.121,05 (eksi ise -681,37)" />
+          <input className={inputClass} inputMode="text" value={available} onChange={(e) => setAvailable(e.target.value)} placeholder="ör. 4.121,05 (eksi ise -681,37)" />
           <p className="text-[11px] text-neutral-500 mt-1">
             Banka uygulamasındaki tutarı yazarsanız kalan limit birebir eşitlenir (aradaki fark gelmemiş taksit sayılır).
             {editCard?.futureInstallments
@@ -196,7 +191,7 @@ export const CreditCardModal: React.FC<CardModalProps> = ({ isOpen, onClose, edi
           <label className={labelClass}>Not</label>
           <input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="İsteğe bağlı" />
         </div>
-        <ModalFooter onClose={onClose} submitLabel={editCard ? 'Kaydet' : 'Kartı Ekle'} />
+        <ModalFooter submitLabel={editCard ? 'Kaydet' : 'Kartı Ekle'} onDelete={editCard ? () => confirm(`"${editCard.bank + ' ' + editCard.name}" silinsin mi?`) && (deleteCreditCard(editCard.id), onClose()) : undefined} />
       </form>
     </ModalShell>
   );
@@ -224,7 +219,7 @@ interface InstallmentModalProps {
 }
 
 export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onClose, editInstallment }) => {
-  const { addInstallment, updateInstallment, familyMembers, creditCards } = useBudget();
+  const { deleteInstallment, addInstallment, updateInstallment, familyMembers, creditCards } = useBudget();
   const [title, setTitle] = useState('');
   const [creditor, setCreditor] = useState('');
   const [member, setMember] = useState('');
@@ -378,7 +373,7 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
         <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
           Toplam taksit boş bırakılırsa süresiz (her ay devam eden) ödeme olarak kaydedilir.
         </p>
-        <ModalFooter onClose={onClose} submitLabel={editInstallment ? 'Kaydet' : 'Taksiti Ekle'} />
+        <ModalFooter submitLabel={editInstallment ? 'Kaydet' : 'Taksiti Ekle'} onDelete={editInstallment ? () => confirm(`"${editInstallment.title}" silinsin mi?`) && (deleteInstallment(editInstallment.id), onClose()) : undefined} />
       </form>
     </ModalShell>
   );
@@ -393,7 +388,7 @@ interface RecurringModalProps {
 }
 
 export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose, editItem }) => {
-  const { addRecurring, updateRecurring, familyMembers, creditCards } = useBudget();
+  const { deleteRecurring, addRecurring, updateRecurring, familyMembers, creditCards } = useBudget();
   const [type, setType] = useState<TransactionType>('expense');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -551,7 +546,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="w-4 h-4" />
           Aktif (günü gelince kendiliğinden işlem olarak eklensin)
         </label>
-        <ModalFooter onClose={onClose} submitLabel={editItem ? 'Kaydet' : 'Ekle'} />
+        <ModalFooter submitLabel={editItem ? 'Kaydet' : 'Ekle'} onDelete={editItem ? () => confirm(`"${editItem.title}" silinsin mi?`) && (deleteRecurring(editItem.id), onClose()) : undefined} />
       </form>
     </ModalShell>
   );

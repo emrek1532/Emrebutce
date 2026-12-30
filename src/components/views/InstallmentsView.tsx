@@ -8,10 +8,11 @@ import { CardDetailSheet } from './CardDetailSheet';
 import { DebtPlanner } from './DebtPlanner';
 import { SubscriptionsCard } from '../common/SubscriptionsCard';
 import { DebtPayoffChart } from '../charts/DebtPayoffChart';
-import { recurringAmount } from '../../utils/monthPlan';
+import { buildMonthPlan, cardLabel, defaultPlanMonth, recurringAmount } from '../../utils/monthPlan';
+import { bankColor, IconTile } from '../common/IconTile';
 import { budgetMonthOf, monthKeyOf } from '../../utils/budgetMonth';
-import { availableLimitOf, lastStatementKey, minimumPaymentOf, minimumRateOf, periodSpendOf, statementDebtOf } from '../../utils/cardStatement';
-import { CreditCard, Calendar, CheckCircle2, Plus, Pencil, Trash2, TrendingDown, Repeat, FileText } from 'lucide-react';
+import { availableLimitOf, lastStatementKey } from '../../utils/cardStatement';
+import { Check, FileText, Plus } from 'lucide-react';
 
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -45,19 +46,8 @@ function isActive(inst: InstallmentDebt) {
   return totalOf(inst) ? (inst.remainingInstallments ?? 0) > 0 : true;
 }
 
-// Aynı ekran üç yerde parça parça kullanılır: Kartlar sekmesi, Borçlar sekmesi ve Özet'teki düzenli gelir/giderler
-// Banka adına göre kart rengi
-export const bankGradient = (bank: string) => {
-  const b = bank.toLocaleLowerCase('tr-TR');
-  if (b.includes('garanti')) return 'from-emerald-800 to-emerald-800';
-  if (b.includes('deniz')) return 'from-blue-800 to-blue-800';
-  if (b.includes('yapı') || b.includes('yapi') || b.includes('world')) return 'from-indigo-900 to-indigo-900';
-  if (b.includes('iş') || b.includes('is bank') || b.includes('maximum')) return 'from-blue-950 to-blue-950';
-  if (b.includes('akbank') || b.includes('axess') || b.includes('ziraat') || b.includes('halk')) return 'from-red-900 to-red-900';
-  if (b.includes('qnb') || b.includes('finans') || b.includes('enpara')) return 'from-violet-900 to-violet-900';
-  if (b.includes('vakıf') || b.includes('vakif')) return 'from-amber-900 to-amber-900';
-  return 'from-neutral-800 to-neutral-800';
-};
+// Sıra: günü yaklaşan önce, sonra günü belli olmayan, en sonda bitenler
+const debtOrder = (i: InstallmentDebt) => (!isActive(i) ? 100 : i.flexible ? 50 : i.paymentDayOfMonth || 1);
 
 export type InstallmentsSection = 'cards' | 'debts' | 'recurring';
 
@@ -69,12 +59,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
     markInstallmentPaid,
     undoInstallmentPayment,
     isInstallmentPaidThisMonth,
-    deleteInstallment,
-    deleteCreditCard,
-    payCardDebt,
     updateCreditCard,
     recurring,
-    deleteRecurring,
     transactions
   } = useBudget();
   const [recModal, setRecModal] = useState<{ open: boolean; item: RecurringItem | null }>({ open: false, item: null });
@@ -105,60 +91,39 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   // Limit girilmiş kartların kullanılabilir limiti (gelecek taksitler düşülür, eksi olabilir)
   const totalAvailable = creditCards.filter((c) => c.limit > 0).reduce((sum, c) => sum + availableLimitOf(c), 0);
 
-  const confirmDelete = (label: string, action: () => void) => {
-    if (window.confirm(`"${label}" silinsin mi?`)) action();
-  };
+  const usedPct = totalCardLimit > 0 ? Math.round(((totalCardLimit - totalAvailable) / totalCardLimit) * 100) : 0;
+  // Kart satırındaki asgari/son gün Plan ekranıyla aynı hesaptan gelir
+  const planMonth = defaultPlanMonth();
+  const planItems = buildMonthPlan({ transactions, recurring, installments, creditCards, livingBudget: 0 }, planMonth).items;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {section === 'debts' && (
-        <div className="space-y-3">
-          <h2 className="sm:hidden text-xl font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-            <TrendingDown className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-            <span>Borçlar & Taksitler</span>
-          </h2>
-          <div className="grid grid-cols-3 gap-2 sm:gap-4">
-            {(
-              [
-                ['Bu ay kalan taksit', loadLeft, `aylık ${money(monthlyLoad)}`, 'from-sky-900 to-sky-900'],
-                ['Bu ay kalan sabit gider', fixedLeft, `aylık ${money(monthlyFixed)}`, 'from-sky-800 to-sky-800'],
-                ['Bu ay kalan toplam', loadLeft + fixedLeft, `ödenen ${money(Math.max(0, monthlyLoad + monthlyFixed - loadLeft - fixedLeft))}`, 'from-neutral-800 to-neutral-800']
-              ] as const
-            ).map(([label, value, sub, g]) => (
-              <div key={label} className={`relative overflow-hidden p-3 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br ${g} min-w-0`}>
-                <span className="relative text-[11px] sm:text-xs font-medium text-white/85 block leading-tight">{label}</span>
-                <span className="relative text-sm sm:text-2xl font-extrabold font-mono block truncate">{money(Math.round(value))}</span>
-                <span className="relative text-[10px] sm:text-[11px] text-white/75 block truncate">{sub}</span>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Krediler, yapılandırmalar, Eminevim ve diğer taksitli borçlar; ödeme günleri ve bitişleri otomatik takip edilir.
+        <div className="rounded-3xl bg-sky-900 text-white p-5">
+          <p className="text-sm text-sky-100">Bu ay kalan taksit ve düzenli gider</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money(Math.round(loadLeft + fixedLeft))}</p>
+          <p className="mt-2 flex justify-between gap-2 text-sm text-sky-100 tabular-nums">
+            <span>taksit {money(Math.round(loadLeft))}</span>
+            <span>düzenli gider {money(Math.round(fixedLeft))}</span>
           </p>
         </div>
       )}
 
-      {section === 'cards' && (
-        <div className="space-y-3">
-          <div>
-            <h2 className="sm:hidden text-xl font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-              <span>Kredi Kartları</span>
-            </h2>
-            <p className="sm:hidden text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Ekstre borcu, asgari ödeme, dönem içi harcama ve kalan limit. Yeni ekstre gelince PDF'ini yükleyin.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 order-first">
-            <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br from-sky-900 to-sky-900 min-w-0">
-              <span className="relative text-[11px] sm:text-xs font-medium text-white/80 block">Toplam kart borcu</span>
-              <span className="relative text-lg sm:text-2xl font-extrabold font-mono block truncate">{money(totalCardDebt)}</span>
-            </div>
-            <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-white shadow-sm bg-gradient-to-br from-sky-800 to-sky-800 min-w-0">
-              <span className="relative text-[11px] sm:text-xs font-medium text-white/80 block">Kalan limit</span>
-              <span className={`relative text-lg sm:text-2xl font-extrabold font-mono block truncate ${totalAvailable < 0 ? 'text-rose-100' : ''}`}>{money(totalAvailable)}</span>
-            </div>
-          </div>
+      {section === 'cards' && creditCards.length > 0 && (
+        <div className="rounded-3xl bg-sky-900 text-white p-5">
+          <p className="text-sm text-sky-100">Toplam kart borcu</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money(Math.round(totalCardDebt))}</p>
+          {totalCardLimit > 0 && (
+            <>
+              <div className="mt-4 h-2.5 rounded-full bg-white/15 overflow-hidden">
+                <div className={`h-full rounded-full ${usedPct >= 90 ? 'bg-rose-400' : 'bg-lime-300'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
+              </div>
+              <p className="mt-2 flex justify-between text-sm text-sky-100 tabular-nums">
+                <span>Limitin %{usedPct} dolu</span>
+                <span>kalan {money(Math.round(totalAvailable))}</span>
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -199,9 +164,9 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             setStatementCard(undefined);
             setStatementOpen(true);
           }}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-sky-300 dark:border-sky-800 text-sm font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
+          className="w-full flex items-center justify-center gap-2 h-12 rounded-2xl bg-sky-100 dark:bg-sky-900 font-semibold text-sky-800 dark:text-sky-100"
         >
-          <FileText className="w-4 h-4" /> Ekstre PDF'i yükle (harcamalar + kart borcu)
+          <FileText className="w-4 h-4" /> Ekstre PDF'i yükle
         </button>
       )}
 
@@ -211,14 +176,13 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       {section === 'recurring' && (
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-            <Repeat className="w-4 h-4 text-sky-600" />
+          <h3 className="text-lg font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
             Düzenli Gelir & Giderler
           </h3>
           <button
             type="button"
             onClick={() => setRecModal({ open: true, item: null })}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white"
+            className="flex items-center gap-1.5 h-10 px-4 text-sm font-semibold rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Ekle</span>
@@ -229,7 +193,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             Maaş, kira gibi her ay tekrarlayan kalemleri ekleyin; günü gelince kendiliğinden işlem olarak kaydedilir.
           </p>
         ) : (
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 divide-y divide-neutral-100 dark:divide-neutral-800">
+          <div className="rounded-3xl bg-white dark:bg-neutral-900 overflow-hidden divide-y divide-neutral-100 dark:divide-neutral-800">
             {recurring.map((r) => {
               const carry = r.type === 'income' && r.countForNextMonth;
               const posted = transactions.some((t) => t.id.startsWith(`rec-${r.id}-`) && budgetMonthOf(t) === monthKey);
@@ -239,11 +203,12 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                   key={r.id}
                   onClick={() => setRecModal({ open: true, item: r })}
                   title="Düzenlemek için dokun"
-                  className={`px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50 ${r.active ? '' : 'opacity-50'}`}
+                  className={`px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50 ${r.active ? '' : 'opacity-50'}`}
                 >
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">{r.title}</div>
-                    <div className="text-[11px] text-neutral-500">
+                  <IconTile text={r.type === 'income' ? 'maaş' : r.title} />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-neutral-900 dark:text-neutral-100 truncate">{r.title}</div>
+                    <div className="text-xs text-neutral-500">
                       Her ayın {r.dayOfMonth}'i{carry ? ' · sonraki aya sayılır' : ''} · {r.member} ·{' '}
                       {!r.active
                         ? 'Pasif'
@@ -255,16 +220,10 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-sm font-bold font-mono ${r.type === 'income' ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    <span className={`font-bold tabular-nums ${r.type === 'income' ? 'text-sky-700 dark:text-lime-300' : ''}`}>
                       {r.type === 'income' ? '+' : '-'}
                       {money(recurringAmount(r, monthKey))}
                     </span>
-                    <button type="button" title="Düzenle" onClick={(e) => { e.stopPropagation(); setRecModal({ open: true, item: r }); }} className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button type="button" title="Sil" onClick={(e) => { e.stopPropagation(); confirmDelete(r.title, () => deleteRecurring(r.id)); }} className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
               );
@@ -278,18 +237,13 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       {section === 'cards' && (
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-100">
+          <h3 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
             Kartlarım
-            {totalCardLimit > 0 && (
-              <span className="ml-2 text-xs font-normal text-neutral-500">
-                Limit doluluğu %{Math.round(((totalCardLimit - totalAvailable) / totalCardLimit) * 100)}
-              </span>
-            )}
           </h3>
           <button
             type="button"
             onClick={() => setCardModal({ open: true, card: null })}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white"
+            className="flex items-center gap-1.5 h-10 px-4 text-sm font-semibold rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Kart Ekle</span>
@@ -303,115 +257,43 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
             {creditCards.map((card) => {
-              const usage = card.limit > 0 ? Math.min(100, ((card.limit - availableLimitOf(card)) / card.limit) * 100) : 0;
-              const due = nextDayOfMonth(card.dueDay);
-              const stmt = statementDebtOf(card);
-              const minimum = minimumPaymentOf(card);
-              const period = periodSpendOf(card);
-              const urgent = stmt > 0 && due.daysLeft <= 3;
+              const left = availableLimitOf(card);
+              const usage = card.limit > 0 ? Math.min(100, ((card.limit - left) / card.limit) * 100) : 0;
+              const item = planItems.find((i) => i.key === `card-${card.id}`);
               return (
-                <div key={card.id} className="p-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs space-y-3">
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    title="Kart detayını aç"
-                    onClick={() => setDetailCardId(card.id)}
-                    onKeyDown={(e) => e.key === 'Enter' && setDetailCardId(card.id)}
-                    className={`relative overflow-hidden rounded-xl p-4 text-white bg-gradient-to-br ${bankGradient(card.bank)} shadow-sm cursor-pointer transition-transform active:scale-[0.99] hover:shadow-md`}
-                  >
-                    <div className="relative flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-white/80">{card.bank}</span>
-                        <h4 className="text-base font-bold truncate">
-                          {card.name}
-                          <span className="ml-1.5 text-[11px] font-medium text-white/70">· {card.member}</span>
-                        </h4>
-                      </div>
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        <button type="button" title="Düzenle" onClick={(e) => { e.stopPropagation(); setCardModal({ open: true, card }); }} className="p-1.5 rounded-md text-white/70 hover:text-white hover:bg-white/15">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" title="Sil" onClick={(e) => { e.stopPropagation(); confirmDelete(card.name, () => deleteCreditCard(card.id)); }} className="p-1.5 rounded-md text-white/70 hover:text-white hover:bg-white/15">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <div className="relative mt-5 flex items-end justify-between gap-2">
-                      <div>
-                        <span className="text-[11px] text-white/70 block">Güncel borç</span>
-                        <span className="text-2xl font-extrabold font-mono tracking-tight whitespace-nowrap">{money(card.currentDebt)}</span>
-                      </div>
-                      {card.limit > 0 && (
-                        <div className="text-right">
-                          <span className="text-[11px] text-white/70 block">Kalan limit</span>
-                          <span className={`text-sm font-bold font-mono ${availableLimitOf(card) < 0 ? 'text-rose-200' : ''}`}>{money(availableLimitOf(card))}</span>
-                          {(card.futureInstallments ?? 0) > 0 && (
-                            <span className="text-[10px] text-white/70 block" title="Henüz ekstreye girmemiş taksitler bankada limitten düşer">
-                              gelecek taksit {money(card.futureInstallments!)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    {card.limit > 0 && (
-                      <div className="relative mt-3">
-                        <div className="h-1.5 w-full bg-white/20 rounded-full overflow-hidden">
-                          <div className={`h-full rounded-full ${usage >= 90 ? 'bg-rose-300' : usage >= 70 ? 'bg-amber-300' : 'bg-white'}`} style={{ width: `${usage}%` }} />
-                        </div>
-                        <div className="flex justify-between text-[10px] text-white/70 mt-1 font-mono">
-                          <span>%{Math.round(usage)} dolu</span>
-                          <span>Limit {money(card.limit)}</span>
-                        </div>
-                        {/* Kalan limit nasıl hesaplandı: bankayla karşılaştırmak için */}
-                        <p className="text-[10px] text-white/75 mt-1 font-mono leading-snug">
-                          {money(card.limit)} − borç {money(card.currentDebt)}
-                          {(card.futureInstallments ?? 0) > 0 ? ` − gelmemiş taksit ${money(card.futureInstallments!)}` : ''}
-                          {(card.futureInstallments ?? 0) < 0 ? ` + banka farkı ${money(-card.futureInstallments!)}` : ''} = {money(availableLimitOf(card))}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="px-2 pb-2 space-y-3">
-
-                  {card.statementTotal !== undefined && card.statementTotal > stmt && (
-                    <div className="flex justify-between text-[11px] font-mono text-neutral-500">
-                      <span>Ekstre {money(card.statementTotal)}</span>
-                      <span>Ödenen {money(card.statementTotal - stmt)}</span>
-                    </div>
-                  )}
-                  <div className="grid grid-cols-3 gap-2 text-[11px]">
-                    <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40">
-                      <span className="text-rose-700 dark:text-rose-300 block">Ekstreden kalan</span>
-                      <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">{money(stmt)}</span>
-                    </div>
-                    <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
-                      <span className="text-amber-700 dark:text-amber-300 block">Kalan asgari (%{Math.round(minimumRateOf(card) * 100)})</span>
-                      <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">{money(minimum)}</span>
-                    </div>
-                    <div className="p-2 rounded-lg bg-neutral-50 dark:bg-neutral-800/60">
-                      <span className="text-neutral-500 block">Dönem içi</span>
-                      <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">{money(period)}</span>
-                    </div>
-                  </div>
-
-                  {card.currentDebt > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setDetailCardId(card.id)}
-                      className="w-full py-1.5 text-[11px] font-semibold rounded-lg border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
-                    >
-                      Borç Öde
-                    </button>
-                  )}
-
-                  <div className="flex items-center justify-between text-[11px] pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                    <span className="text-neutral-500">Ekstre: her ayın {card.statementDay}'i</span>
-                    <span className={`font-semibold flex items-center gap-1 ${urgent ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-700 dark:text-neutral-300'}`}>
-                      <Calendar className="w-3 h-3" />
-                      Son ödeme {formatShortDate(due.date)}
-                      {due.daysLeft === 0 ? ' (bugün)' : ` (${due.daysLeft} gün)`}
+                <div key={card.id} className="rounded-3xl bg-white dark:bg-neutral-900 overflow-hidden">
+                  <button type="button" onClick={() => setDetailCardId(card.id)} className={`w-full p-5 text-left text-white ${bankColor(card.bank)}`}>
+                    <span className="flex justify-between gap-2 text-sm">
+                      <span className="font-bold">{cardLabel(card)}</span>
+                      <span className="text-white/80">{card.member}</span>
                     </span>
-                  </div>
+                    <span className="mt-4 block text-3xl font-extrabold tracking-tight tabular-nums">{money(card.currentDebt)}</span>
+                    {card.limit > 0 && (
+                      <>
+                        <span className="mt-3 block h-1.5 rounded-full bg-white/25 overflow-hidden">
+                          <span className={`block h-full rounded-full ${usage >= 90 ? 'bg-rose-300' : 'bg-white'}`} style={{ width: `${usage}%` }} />
+                        </span>
+                        <span className="mt-2 flex justify-between gap-2 text-sm text-white/90 tabular-nums">
+                          <span>{left < 0 ? `limit ${money(-left)} aşıldı` : `kalan ${money(left)}`}</span>
+                          <span>limit {money(card.limit)}</span>
+                        </span>
+                      </>
+                    )}
+                  </button>
+                  <div className="px-5 py-3 flex items-center gap-3">
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold tabular-nums">
+                        {!item ? 'Bu ay ödeme yok' : item.done ? 'Asgari ödendi ✓' : `Asgari ${item.estimated ? '≈ ' : ''}${money(Math.round(item.amount - item.paid))}`}
+                      </span>
+                      <span className="block text-xs text-neutral-500">
+                        {item && !item.done ? `son gün ${formatShortDate(new Date(`${item.date}T00:00:00`))}` : `hesap kesim her ayın ${card.statementDay}'i`}
+                      </span>
+                    </span>
+                    {card.currentDebt > 0 && (
+                      <button type="button" onClick={() => setDetailCardId(card.id)} className="shrink-0 h-11 px-5 rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100 text-sm font-semibold">
+                        Borç öde
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -425,11 +307,11 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       {section === 'debts' && (
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-100">Taksitler & Krediler</h3>
+          <h3 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">Taksitler & Krediler</h3>
           <button
             type="button"
             onClick={() => setInstModal({ open: true, inst: null })}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white"
+            className="flex items-center gap-1.5 h-10 px-4 text-sm font-semibold rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Taksit Ekle</span>
@@ -441,98 +323,51 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             Henüz taksit eklenmedi. Taksitli alışverişlerinizi, kredilerinizi ve yapılandırmalarınızı "Taksit Ekle" ile girin.
           </p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
-            {installments.map((inst) => {
+          <ul className="rounded-3xl bg-white dark:bg-neutral-900 px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
+            {[...installments].sort((a, b) => debtOrder(a) - debtOrder(b)).map((inst) => {
               const active = isActive(inst);
               const paid = inst.paidInstallments ?? 0;
-              const next = nextDayOfMonth(inst.paymentDayOfMonth || 1);
+              const count = totalOf(inst);
+              const paidNow = isInstallmentPaidThisMonth(inst.id);
+              const first = inst.startDate ? new Date(`${inst.startDate}T00:00:00`) : null;
+              const due = nextDayOfMonth(inst.paymentDayOfMonth || 1).date;
+              const next = first && first > due ? first : due;
               return (
-                <div
-                  key={inst.id}
-                  onClick={() => setInstModal({ open: true, inst })}
-                  title="Düzenlemek için dokun"
-                  className={`p-5 rounded-2xl border bg-white dark:bg-neutral-900 shadow-xs hover:shadow-sm transition-shadow flex flex-col justify-between gap-3 cursor-pointer ${
-                    active ? 'border-neutral-200 dark:border-neutral-800' : 'border-sky-200 dark:border-sky-900 opacity-70'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
-                        {inst.creditor}
+                <li key={inst.id} className={`py-3.5 flex items-center gap-3 ${active ? '' : 'opacity-60'}`}>
+                  <button type="button" onClick={() => setInstModal({ open: true, inst })} aria-label={`${inst.title}: düzenle`} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+                    <IconTile text={`${inst.title} ${inst.creditor}`} />
+                    <span className="flex-1 min-w-0">
+                      <span className="flex justify-between gap-3">
+                        <span className="font-semibold leading-snug">{inst.title}</span>
+                        <span className="font-bold tabular-nums whitespace-nowrap">{money(currentAmount(inst))}</span>
                       </span>
-                      <div className="flex items-center gap-1">
-                        <button type="button" title="Düzenle" onClick={(e) => { e.stopPropagation(); setInstModal({ open: true, inst }); }} className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" title="Sil" onClick={(e) => { e.stopPropagation(); confirmDelete(inst.title, () => deleteInstallment(inst.id)); }} className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
-                      {inst.title}
-                      <span className="ml-1.5 text-[11px] font-normal text-neutral-500">· {inst.member}</span>
-                    </h4>
-                    {inst.notes && <p className="text-xs text-neutral-500 dark:text-neutral-400">{inst.notes}</p>}
-                    {totalOf(inst) ? (
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-xs font-mono">
-                          <span className="text-neutral-400">{inst.schedule ? 'Dönem ' : ''}{paid} / {totalOf(inst)} ödendi</span>
-                          <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                            {active ? `${inst.remainingInstallments} taksit kaldı` : 'Bitti'}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full bg-neutral-100 dark:bg-neutral-800 rounded-full overflow-hidden">
-                          <div className="h-full bg-gradient-to-r from-sky-600 to-sky-600 rounded-full" style={{ width: `${Math.min(100, (paid / (totalOf(inst) || 1)) * 100)}%` }} />
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-neutral-500">Süresiz (her ay devam ediyor)</p>
-                    )}
-                  </div>
-
-                  <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-end justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] text-neutral-400 block uppercase">{inst.flexible ? 'Tutar' : 'Aylık'}</span>
-                      <span className="text-lg font-extrabold font-mono tabular-nums text-neutral-900 dark:text-neutral-100">
-                        {money(currentAmount(inst))}
+                      <span className="block text-xs text-neutral-500">
+                        {!active ? 'bitti' : inst.flexible ? 'günü yok, para artınca öde' : [count ? `${inst.remainingInstallments} taksit kaldı` : 'süresiz', formatShortDate(next)].join(' · ')}
                       </span>
-                      <span className="text-[10px] text-neutral-500 block">
-                        {!active ? '' : inst.flexible ? 'Günü yok, para artınca öde' : `Sonraki: ${formatShortDate(next.date)}`}
-                        {inst.endDate && !inst.flexible ? ` · Bitiş: ${inst.endDate.split('-').reverse().join('.')}` : ''}
-                      </span>
-                    </div>
-                    {isInstallmentPaidThisMonth(inst.id) ? (
-                      <div className="flex flex-col items-end gap-0.5">
-                        <span className="flex items-center gap-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Bu ay ödendi
+                      {count && !inst.flexible ? (
+                        <span className="mt-1.5 block h-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+                          <span className="block h-full rounded-full bg-sky-600" style={{ width: `${Math.min(100, (paid / count) * 100)}%` }} />
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); undoInstallmentPayment(inst.id); }}
-                          className="text-[10px] text-neutral-500 hover:text-rose-600 underline"
-                        >
-                          Geri al
-                        </button>
-                      </div>
-                    ) : (
-                      active && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); markInstallmentPaid(inst.id); }}
-                          className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>{inst.flexible ? 'Ödedim' : 'Bu ayı öde'}</span>
-                        </button>
-                      )
-                    )}
-                  </div>
-                </div>
+                      ) : null}
+                    </span>
+                  </button>
+                  {(active || paidNow) && (
+                    <button
+                      type="button"
+                      aria-pressed={paidNow}
+                      aria-label={paidNow ? `${inst.title}: bu ay ödendi, geri al` : `${inst.title}: bu ayı ödendi işaretle`}
+                      onClick={() => (paidNow ? confirm(`${inst.title} ödemesi geri alınsın mı?`) && undoInstallmentPayment(inst.id) : markInstallmentPaid(inst.id))}
+                      className="shrink-0 -my-2 -mr-2 p-2"
+                    >
+                      <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center ${paidNow ? 'bg-sky-600 border-sky-600 text-white' : 'border-neutral-300 dark:border-neutral-600'}`}>
+                        {paidNow && <Check className="w-4 h-4" strokeWidth={3} />}
+                      </span>
+                    </button>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </section>
       )}
@@ -544,7 +379,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       {detailCard && (
         <CardDetailSheet
           card={detailCard}
-          gradient={bankGradient(detailCard.bank)}
+          color={bankColor(detailCard.bank)}
           onClose={() => setDetailCardId(null)}
           onEdit={() => {
             setDetailCardId(null);

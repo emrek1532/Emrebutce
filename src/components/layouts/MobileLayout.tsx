@@ -3,14 +3,13 @@ import { useBudget } from '../../context/BudgetContext';
 import { Transaction } from '../../types/budget';
 import { FilterBar } from '../common/FilterBar';
 import { TransactionTable } from '../common/TransactionTable';
-import { OverviewPanel } from '../common/OverviewPanel';
+import { PlanHome } from '../home/PlanHome';
 import { useActiveTab } from '../../utils/activeTab';
-import { setSimpleMode, useSimpleMode } from '../../utils/viewMode';
 import { APP_VERSION } from '../../version';
 import { applyUpdate, fetchLiveVersion } from '../../utils/appUpdate';
 import { TxHeader } from '../common/TxHeader';
 import { AddTransactionModal } from '../modals/AddTransactionModal';
-import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, Landmark, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen, Feather } from 'lucide-react';
+import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen } from 'lucide-react';
 import { ActiveTab } from '../../types/budget';
 
 import { ChartsPanel, GoalsView, GuideView, InstallmentsView } from './lazyViews';
@@ -38,21 +37,19 @@ export const MobileLayout: React.FC<Props> = ({
     setMoreOpen(false);
     window.scrollTo({ top: 0 });
   };
-  // Alt menü: sık kullanılan sekmeler; Birikim ve ayarlar "Diğer"de
-  const simple = useSimpleMode();
+  // Alt menü: Plan · Borçlar (kartlar + taksitler) · Ekle · Birikim · Diğer
   type NavItem = { id: ActiveTab; label: string; icon: React.ElementType };
-  const FULL_NAV: NavItem[] = [
-    { id: 'overview', label: 'Özet', icon: Home },
-    { id: 'transactions', label: 'İşlemler', icon: ArrowLeftRight },
-    { id: 'reports', label: 'Raporlar', icon: BarChart3 },
-    { id: 'cards', label: 'Kartlar', icon: CreditCard },
-    { id: 'installments', label: 'Borçlar', icon: Landmark }
-  ];
-  // Sade görünüm: Plan · Borçlar (kartlar + taksitler) · Birikim · Diğer
   const isPayments = activeTab === 'cards' || activeTab === 'installments';
-  const NAV: NavItem[] = simple
-    ? [{ ...FULL_NAV[0], label: 'Plan' }, { id: activeTab === 'installments' ? 'installments' : 'cards', label: 'Borçlar', icon: CreditCard }, { id: 'goals', label: 'Birikim', icon: PiggyBank }]
-    : FULL_NAV;
+  const NAV: NavItem[] = [
+    { id: 'overview', label: 'Plan', icon: Home },
+    { id: activeTab === 'installments' ? 'installments' : 'cards', label: 'Borçlar', icon: CreditCard },
+    { id: 'goals', label: 'Birikim', icon: PiggyBank }
+  ];
+  const MORE_PAGES: NavItem[] = [
+    { id: 'transactions', label: 'Tüm işlemler', icon: ArrowLeftRight },
+    { id: 'reports', label: 'Raporlar', icon: BarChart3 },
+    { id: 'guide', label: 'Kullanım kılavuzu', icon: BookOpen }
+  ];
   const ADD = { id: 'add' as const, label: 'Ekle', icon: Plus };
   const MORE = { id: 'more' as const, label: 'Diğer', icon: LayoutGrid };
   const addTx = () => {
@@ -62,7 +59,7 @@ export const MobileLayout: React.FC<Props> = ({
   };
   const inMore = !NAV.some((n) => n.id === activeTab);
   const syncText = syncConfig.status === 'error' ? 'Eşitlenemedi' : syncConfig.status === 'syncing' ? 'Eşitleniyor…' : 'Eşitlendi';
-  const moreItem = 'w-full flex items-center gap-3 px-4 py-3.5 text-sm font-semibold text-neutral-800 dark:text-neutral-200 active:bg-neutral-100 dark:active:bg-neutral-800';
+  const moreItem = 'w-full flex items-center gap-3 px-4 py-3.5 font-semibold text-neutral-800 dark:text-neutral-200 active:bg-neutral-100 dark:active:bg-neutral-800';
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col">
@@ -92,7 +89,7 @@ export const MobileLayout: React.FC<Props> = ({
           <Suspense fallback={<div className="h-40 rounded-3xl bg-neutral-100 dark:bg-neutral-900" aria-busy="true" />}>
 
         {activeTab === 'overview' && (
-          <OverviewPanel onEditTx={(tx) => { setEditingTx(tx); setIsAddTxOpen(true); }} />
+          <PlanHome />
         )}
 
         {/* TAB 2: TRANSACTIONS */}
@@ -123,9 +120,9 @@ export const MobileLayout: React.FC<Props> = ({
         {activeTab === 'goals' && <GoalsView />}
         {activeTab === 'guide' && <GuideView />}
 
-        {simple && isPayments && (
+        {isPayments && (
           <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-neutral-200/70 dark:bg-neutral-800">
-            {([['cards', 'Kartlar'], ['installments', 'Taksit & Faturalar']] as const).map(([id, label]) => (
+            {([['cards', 'Kartlar'], ['installments', 'Taksit & fatura']] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -152,22 +149,10 @@ export const MobileLayout: React.FC<Props> = ({
         </Suspense>
         </main>
 
-      {/* Detaylı görünümde yüzen ekleme düğmesi; sade görünümde menünün ortasında */}
-      {!simple && !moreOpen && (
-        <button
-          type="button"
-          onClick={addTx}
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-40 w-14 h-14 rounded-full bg-lime-300 text-sky-950 shadow-lg shadow-sky-950/20 flex items-center justify-center active:scale-95 transition-transform"
-          title="Yeni İşlem Ekle"
-        >
-          <Plus className="w-6 h-6" strokeWidth={2.5} />
-        </button>
-      )}
-
       {/* Alt menü */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
-        <div className={`max-w-lg mx-auto grid ${simple ? 'grid-cols-5' : 'grid-cols-6'} px-1`}>
-          {(simple ? [...NAV.slice(0, 2), ADD, ...NAV.slice(2), MORE] : [...NAV, MORE]).map((n) => {
+      <nav className="hide-on-keyboard fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+        <div className={`max-w-lg mx-auto grid grid-cols-5 px-1`}>
+          {[...NAV.slice(0, 2), ADD, ...NAV.slice(2), MORE].map((n) => {
             if (n.id === 'add')
               return (
                 <button key="add" type="button" onClick={addTx} title="Yeni İşlem Ekle" aria-label="Yeni işlem ekle" className="flex items-center justify-center min-h-16 active:scale-95 transition-transform">
@@ -184,7 +169,7 @@ export const MobileLayout: React.FC<Props> = ({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => (n.id === 'more' ? setMoreOpen(!moreOpen) : go(n.id as ActiveTab))}
-                className={`min-h-16 flex flex-col items-center justify-center gap-1 ${simple ? 'text-xs' : 'text-[10px]'} font-semibold ${
+                className={`min-h-16 flex flex-col items-center justify-center gap-1 text-xs font-semibold ${
                   active ? 'text-sky-700 dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'
                 }`}
               >
@@ -210,23 +195,12 @@ export const MobileLayout: React.FC<Props> = ({
               </button>
             </div>
             <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
-              {simple &&
-                FULL_NAV.filter((n) => n.id === 'transactions' || n.id === 'reports').map((n) => (
-                  <button key={n.id} type="button" className={moreItem} onClick={() => go(n.id)}>
-                    <n.icon className="w-5 h-5 text-sky-600" /> <span className="flex-1 text-left">{n.id === 'transactions' ? 'Tüm İşlemler' : n.label}</span>
-                    <ChevronRight className="w-4 h-4 text-neutral-400" />
-                  </button>
-                ))}
-              {!simple && (
-              <button type="button" className={moreItem} onClick={() => go('goals')}>
-                <PiggyBank className="w-5 h-5 text-amber-500" /> <span className="flex-1 text-left">Birikim & Hedefler</span>
-                <ChevronRight className="w-4 h-4 text-neutral-400" />
-              </button>
-              )}
-              <button type="button" className={moreItem} onClick={() => go('guide')}>
-                <BookOpen className="w-5 h-5 text-indigo-500" /> <span className="flex-1 text-left">Kullanım Kılavuzu</span>
-                <ChevronRight className="w-4 h-4 text-neutral-400" />
-              </button>
+              {MORE_PAGES.map((n) => (
+                <button key={n.id} type="button" className={moreItem} onClick={() => go(n.id)}>
+                  <n.icon className="w-5 h-5 text-sky-600" /> <span className="flex-1 text-left">{n.label}</span>
+                  <ChevronRight className="w-4 h-4 text-neutral-400" />
+                </button>
+              ))}
               <button type="button" className={moreItem} onClick={() => { setMoreOpen(false); onOpenShare(); }}>
                 <Smartphone className="w-5 h-5 text-sky-600" /> <span className="flex-1 text-left">Linki Paylaş / telefona bağla</span>
                 <ChevronRight className="w-4 h-4 text-neutral-400" />
@@ -236,15 +210,8 @@ export const MobileLayout: React.FC<Props> = ({
                 <span className="flex-1 text-left">Eşitleme & Yedek</span>
                 <span className={`text-xs font-medium ${syncConfig.status === 'error' ? 'text-rose-500' : 'text-neutral-400'}`}>{syncText}</span>
               </button>
-              <button type="button" role="switch" aria-checked={simple} className={moreItem} onClick={() => setSimpleMode(!simple)}>
-                <Feather className="w-5 h-5 text-emerald-600" />
-                <span className="flex-1 text-left">Sade görünüm</span>
-                <span className={`w-10 h-6 rounded-full p-0.5 transition-colors ${simple ? 'bg-sky-600' : 'bg-neutral-300'}`}>
-                  <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${simple ? 'translate-x-4' : ''}`} />
-                </span>
-              </button>
               <button type="button" className={moreItem} onClick={toggleDarkMode}>
-                {darkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-indigo-500" />}
+                {darkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-sky-600" />}
                 <span className="flex-1 text-left">{darkMode ? 'Aydınlık mod' : 'Karanlık mod'}</span>
                 <span className={`w-10 h-6 rounded-full p-0.5 transition-colors ${darkMode ? 'bg-sky-600' : 'bg-neutral-300'}`}>
                   <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${darkMode ? 'translate-x-4' : ''}`} />

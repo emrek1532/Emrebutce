@@ -106,6 +106,25 @@
     }
   }
 }
+/* Açılan pencereler: klavye açıkken yalnızca görünen alanı kaplar (bkz. utils/viewport.ts) */
+@utility overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--vvt, 0px);
+  height: var(--vvh, 100dvh);
+}
+/* Telefonda 16px altı yazı alanları iPhone'da ekranı kendiliğinden büyütür */
+@media (pointer: coarse) {
+  input:not([class*='text-2xl'], [class*='text-3xl']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+.kb-open .hide-on-keyboard {
+  display: none;
+}
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
