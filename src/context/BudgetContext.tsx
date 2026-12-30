@@ -1552,7 +1552,11 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const undoInstallmentPayment = (id: string) => {
-    const tx = getInstallmentPaymentThisMonth(id);
+    // Plan'dan gelecek ay için işaretlenen ödeme bu ayda bulunmaz: o zaman son kaydedilen ödeme geri alınır
+    const latest = transactions
+      .filter((t) => t.installmentInfo?.installmentId === id)
+      .sort((a, b) => budgetMonthOf(b).localeCompare(budgetMonthOf(a)) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0];
+    const tx = getInstallmentPaymentThisMonth(id) ?? latest;
     if (tx) deleteTransaction(tx.id);
   };
 
