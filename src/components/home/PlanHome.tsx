@@ -9,6 +9,10 @@ import { useDrill } from '../../utils/drill';
 import { amountToRaw } from '../../utils/amountInput';
 import { AmountField, AmountKeys } from '../common/AmountPad';
 import { IconTile } from '../common/IconTile';
+import { CountUp } from '../common/CountUp';
+import { MoneyRing } from './MoneyRing';
+import { KIND_COLOR, PayCalendar } from './PayCalendar';
+import { celebrate } from '../../utils/celebrate';
 import { monthLabel } from '../common/MonthSwitcher';
 import { Check, ChevronDown, CircleAlert, CircleCheck, Info, Pencil, TriangleAlert, X } from 'lucide-react';
 
@@ -108,7 +112,9 @@ export const PlanHome: React.FC = () => {
   // Açılışta yalnızca kalan para ve sıradaki ödemeler; gerisi dokununca açılır
   const [showDetail, setShowDetail] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  // Ödemeler takvimde gün gün ya da tek listede
+  const [asList, setAsList] = useState(false);
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [showFlex, setShowFlex] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
@@ -154,7 +160,10 @@ export const PlanHome: React.FC = () => {
       value: suggested ?? min,
       options: [...(min > 0 ? [{ label: 'Asgari', value: Math.round(min * 100) / 100 }] : []), ...(full > min ? [{ label: 'Tamamı', value: full }] : [])],
       submit: 'Ödedim',
-      onSubmit: (v) => b.payCardDebt(id, v, true, month)
+      onSubmit: (v) => {
+        b.payCardDebt(id, v, true, month);
+        celebrate();
+      }
     });
   };
   const save = (amount: number) =>
@@ -171,7 +180,11 @@ export const PlanHome: React.FC = () => {
     });
   const payFlexible = (id: string) => {
     const d = installments.find((i) => i.id === id);
-    if (d && confirm(`${d.title}: ${money(d.monthlyAmount)} ödendi olarak işaretlensin mi?`)) b.markInstallmentPaid(id, undefined, month);
+    if (d && confirm(`${d.title}: ${money(d.monthlyAmount)} ödendi olarak işaretlensin mi?`)) markPaid([id]);
+  };
+  const markPaid = (ids: string[]) => {
+    ids.forEach((id) => b.markInstallmentPaid(id, undefined, month));
+    celebrate();
   };
   const act = (a: NonNullable<Advice['action']>) => {
     if (a.kind === 'setLiving') editLiving();
@@ -184,7 +197,7 @@ export const PlanHome: React.FC = () => {
   const toggle = (i: PlanItem) => {
     if (i.kind === 'card') return payCard(i.refId);
     if (i.kind === 'rec') return;
-    if (!i.done) return b.markInstallmentPaid(i.refId, undefined, month);
+    if (!i.done) return markPaid([i.refId]);
     const tx = transactions.find((t) => t.installmentInfo?.installmentId === i.refId && budgetMonthOf(t) === month);
     if (tx && confirm(`${i.title} ödemesi geri alınsın mı?`)) b.deleteTransaction(tx.id);
   };
@@ -235,14 +248,14 @@ export const PlanHome: React.FC = () => {
   const tile = (i: PlanItem) => (
     <IconTile text={i.kind === 'inst' ? `${i.title} ${installments.find((d) => d.id === i.refId)?.creditor ?? ''}` : i.title} bank={i.kind === 'card' ? creditCards.find((c) => c.id === i.refId)?.bank : undefined} />
   );
-  const line = (i: PlanItem, nested = false) => (
+  const line = (i: PlanItem, nested = false, inDay = false) => (
     <li key={i.key} className="flex items-center gap-3 py-3">
       {nested ? <span className="w-10 shrink-0" /> : tile(i)}
       <span className="flex-1 min-w-0">
         <span className="block font-semibold leading-snug">{i.title}</span>
         <span className="block text-xs text-neutral-500">
-          {!nested && !i.done && when(i.date)}
-          {!nested && !i.done && sub(i) ? ' · ' : ''}
+          {!nested && !inDay && !i.done && when(i.date)}
+          {!nested && !inDay && !i.done && sub(i) ? ' · ' : ''}
           {sub(i)}
         </span>
       </span>
@@ -280,64 +293,123 @@ export const PlanHome: React.FC = () => {
       </div>
     );
 
-  const [next, ...later] = rows;
-  const visible = showAll ? later : later.slice(0, 3);
-  const rowTitle = (items: PlanItem[]) => (items.length > 1 ? items[0].group : items[0].title);
+  const today = localToday();
+  // Takvimde açık gün: dokunulan gün, yoksa sıradaki ödemenin günü
+  const nextDay = rows[0]?.items[0].date ?? null;
+  const day = pickedDay?.startsWith(month) ? pickedDay : nextDay;
+  const dayItems = plan.items.filter((i) => i.date === day);
+  const dayLeft = dayItems.reduce((s, i) => s + (i.done ? 0 : i.amount - i.paid), 0);
   const rowSum = (items: PlanItem[]) => items.reduce((s, i) => s + i.amount, 0);
   const payRow = (items: PlanItem[]) => {
     if (items.length === 1) return toggle(items[0]);
     if (confirm(`${items[0].group}: ${items.length} taksit (${money(rowSum(items))}) ödendi olarak işaretlensin mi?`))
-      items.forEach((i) => b.markInstallmentPaid(i.refId, undefined, month));
+      markPaid(items.map((i) => i.refId));
+  };
+  // Tek ödeme ya da aynı yere giden taksitlerin açılır satırı
+  const payLine = ({ key, items }: { key: string; items: PlanItem[] }, inDay = false) => {
+    if (items.length === 1) return line(items[0], false, inDay);
+    const open = openGroups.includes(key);
+    return (
+      <li key={key}>
+        <div className="flex items-center gap-3 py-3">
+          <IconTile text={items[0].group ?? ''} />
+          <button type="button" aria-expanded={open} onClick={() => setOpenGroups(open ? openGroups.filter((k) => k !== key) : [...openGroups, key])} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+            <span className="flex-1 min-w-0">
+              <span className="block font-semibold leading-snug">{items[0].group}</span>
+              <span className="flex items-center gap-1 text-xs text-neutral-500">
+                {!inDay && <>{when(items[0].date)} · </>}
+                {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+              </span>
+            </span>
+            <span className="font-bold tabular-nums">{money(rowSum(items))}</span>
+          </button>
+          {circle(false, `${items[0].group}: hepsini ödendi işaretle`, () => payRow(items))}
+        </div>
+        {open && <ul className="mb-2">{items.map((i) => line(i, true))}</ul>}
+      </li>
+    );
   };
   const done = plan.items.filter((i) => i.done);
   const verdict = plan.free < 0 ? 'Para yetmiyor' : planSettings.livingBudget ? 'Para yetiyor' : 'Ödemelere yetiyor';
   const peak = Math.max(1, ...months.map((m) => Math.abs(m.free)));
-  const cells: { label: string; value: string; amount: number; dot?: string; tap?: () => void }[] = [
-    { label: 'Gelir', value: money(plan.income), amount: 0 },
-    { label: 'Ödemeler', value: money(plan.due + plan.otherPaid), amount: plan.due + plan.otherPaid, dot: 'bg-orange-300' },
-    { label: 'Yaşam', value: plan.living ? money(plan.living) : 'Yaz', amount: plan.living, dot: 'bg-cyan-300', tap: editLiving },
-    { label: 'Birikim', value: money(plan.saved), amount: plan.saved, dot: 'bg-violet-300', tap: () => save(0) }
+  const kindSum = (k: PlanItem['kind']) => plan.items.reduce((s, i) => s + (i.kind === k ? i.amount : 0), 0);
+  // Halkanın parçaları; toplamları gelire eşittir (para yetmiyorsa giderlerin toplamına)
+  const parts: { label: string; value: number; color: string; tap?: () => void }[] = [
+    { label: 'Taksitler', value: kindSum('inst'), color: KIND_COLOR.inst },
+    { label: 'Kartlar', value: kindSum('card'), color: KIND_COLOR.card },
+    { label: 'Düzenli gider', value: kindSum('rec'), color: KIND_COLOR.rec },
+    { label: 'Diğer borçlar', value: plan.otherPaid, color: '#fb923c' },
+    { label: 'Yaşam', value: plan.living, color: '#2dd4bf', tap: editLiving },
+    { label: 'Birikim', value: plan.saved, color: '#f472b6', tap: () => save(0) }
   ];
-  const total = Math.max(1, plan.income, plan.due + plan.otherPaid + plan.living + plan.saved);
   const donePct = plan.items.length ? (done.length / plan.items.length) * 100 : 0;
 
   return (
     <div className="max-w-2xl lg:max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-5 items-start text-neutral-900 dark:text-neutral-100">
-      <div className="space-y-3 lg:space-y-5 min-w-0">
-      {/* Ayın cevabı + 12 ay */}
-      <section className="rounded-3xl bg-sky-900 text-white overflow-hidden">
+      <div className="stagger contents lg:grid lg:gap-5 min-w-0">
+      {/* Ayın cevabı: halka + 12 ay */}
+      <section className="hero order-1 rounded-3xl text-white overflow-hidden">
         <div className="px-5 pt-5">
           <p className="flex items-center justify-between gap-2 text-sm">
             <span className="font-semibold text-sky-100">{monthLabel(month)}</span>
             <span className={`px-3 py-1 rounded-full font-semibold ${plan.free < 0 ? 'bg-rose-300 text-rose-950' : 'bg-lime-300 text-sky-950'}`}>{verdict}</span>
           </p>
-          <p className="mt-3 text-4xl font-bold tracking-tight tabular-nums">{plan.free < 0 ? '−' : ''}{money(Math.abs(plan.free))}</p>
-          <p className="mt-1 text-sm text-sky-100">
-            {plan.free < 0
-              ? 'eksik kalıyor'
-              : planSettings.livingBudget
-                ? 'her şeyden sonra boşta kalan'
-                : 'market, yakıt ve fatura için kalan'}
-          </p>
-          <button type="button" aria-expanded={showDetail} onClick={() => setShowDetail(!showDetail)} className="mt-1 min-h-11 flex items-center gap-1 text-sm font-semibold text-sky-200">
-            {showDetail ? 'Ayrıntıyı kapat' : 'Ayrıntı ve 12 ay'} <ChevronDown className={`w-4 h-4 ${showDetail ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
-        {!showDetail && <div className="h-3" />}
-
-        {showDetail && (
-        <>
-        <div className="px-5">
-          {/* Gelirin nereye gittiği */}
-          <div className="mt-1 h-3 flex gap-0.5 rounded-full overflow-hidden bg-white/10" aria-hidden="true">
-            {cells.filter((c) => c.amount > 0).map((c) => (
-              <span key={c.label} className={c.dot} style={{ width: `${(c.amount / total) * 100}%` }} />
-            ))}
-            {plan.free > 0 && <span className="bg-lime-300" style={{ width: `${(plan.free / total) * 100}%` }} />}
+          <div className="mt-4 sm:flex sm:items-center sm:gap-6">
+            <MoneyRing parts={[...parts, { label: 'Kalan', value: plan.free, color: 'var(--color-lime-300)' }]}>
+              <span className="text-xs text-sky-100">{plan.free < 0 ? 'eksik kalıyor' : 'sana kalan'}</span>
+              <span className={`text-3xl font-bold tracking-tight tabular-nums ${plan.free < 0 ? 'text-rose-300' : ''}`}>
+                <CountUp value={plan.free} format={(v) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`} />
+              </span>
+              <span className="mt-0.5 text-xs leading-tight text-sky-100">
+                {plan.free < 0 ? 'giderler gelirden fazla' : planSettings.livingBudget ? 'her şeyden sonra' : 'market, yakıt ve fatura için'}
+              </span>
+            </MoneyRing>
+            <ul className="mt-4 sm:mt-0 flex-1 grid grid-cols-2 sm:grid-cols-1 gap-x-4">
+              {parts
+                .filter((c) => c.value > 0 || c.tap)
+                .map((c) => {
+                  const body = (
+                    <>
+                      <i className="mt-1.5 w-2.5 h-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-xs text-sky-100">
+                          {c.label}
+                          {c.tap && payable && <Pencil className="w-3 h-3" />}
+                        </span>
+                        <span className="block font-bold tabular-nums">{c.value > 0 ? money(c.value) : c.label === 'Yaşam' ? 'Tutar yaz' : 'Ayır'}</span>
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={c.label}>
+                      {c.tap && payable ? (
+                        <button type="button" onClick={c.tap} aria-label={`${c.label} tutarını gir`} className="w-full min-h-12 py-1 flex gap-2.5 text-left">
+                          {body}
+                        </button>
+                      ) : (
+                        <span className="min-h-12 py-1 flex gap-2.5">{body}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              <li className="min-h-12 py-1 flex gap-2.5">
+                <i className="mt-1.5 w-2.5 h-2.5 shrink-0 rounded-full border-2 border-white/70" />
+                <span>
+                  <span className="block text-xs text-sky-100">Gelir</span>
+                  <span className="block font-bold tabular-nums">{money(plan.income)}</span>
+                </span>
+              </li>
+            </ul>
+          </div>
+          <div className="pb-2 flex justify-center text-sm">
+            <button type="button" aria-expanded={showDetail} onClick={() => setShowDetail(!showDetail)} className="min-h-11 flex items-center gap-1 font-semibold text-sky-200">
+              {showDetail ? '12 ayı kapat' : '12 ayı gör'} <ChevronDown className={`w-4 h-4 transition-transform ${showDetail ? 'rotate-180' : ''}`} />
+            </button>
           </div>
         </div>
 
-        <div className="mt-4 flex gap-1 overflow-x-auto no-scrollbar px-3" role="tablist" aria-label="Aylar">
+        {showDetail && (
+        <div className="flex gap-1 overflow-x-auto no-scrollbar px-3 pb-4" role="tablist" aria-label="Aylar">
           {months.map((m) => {
             const active = m.month === month;
             return (
@@ -352,7 +424,7 @@ export const PlanHome: React.FC = () => {
               >
                 <span className="h-14 w-full flex items-end justify-center">
                   <span
-                    className={`w-6 rounded-md ${m.free < 0 ? 'bg-rose-500' : active ? 'bg-lime-300' : 'bg-sky-500'}`}
+                    className={`w-6 rounded-md bar-grow ${m.free < 0 ? 'bg-rose-500' : active ? 'bg-lime-300' : 'bg-sky-500'}`}
                     style={{ height: `${Math.max(8, (Math.abs(m.free) / peak) * 100)}%` }}
                   />
                 </span>
@@ -363,58 +435,11 @@ export const PlanHome: React.FC = () => {
           })}
         </div>
 
-        <div className="mt-3 p-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {cells.map((c) => {
-            const body = (
-              <>
-                <span className="flex items-center gap-1.5 text-xs text-sky-200">
-                  {c.dot && <i className={`w-2 h-2 rounded-full ${c.dot}`} />}
-                  {c.label}
-                  {c.tap && <Pencil className="w-3 h-3" />}
-                </span>
-                <span className="block mt-0.5 text-lg font-bold tabular-nums">{c.value}</span>
-              </>
-            );
-            return c.tap && payable ? (
-              <button key={c.label} type="button" onClick={c.tap} aria-label={`${c.label} tutarını gir`} className="rounded-2xl bg-white/10 px-4 py-3 text-left">
-                {body}
-              </button>
-            ) : (
-              <div key={c.label} className="rounded-2xl bg-white/10 px-4 py-3">
-                {body}
-              </div>
-            );
-          })}
-        </div>
-        </>
         )}
       </section>
 
-      {next && (
-        <section className={cardBox} aria-label="Sıradaki ödeme">
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">Sıradaki ödeme · {when(next.items[0].date)}</p>
-          <div className="mt-2 flex items-center gap-3">
-            {tile(next.items[0])}
-            <span className="flex-1 min-w-0 font-semibold leading-snug">
-              {rowTitle(next.items)}
-              {next.items.length > 1 && <span className="block text-xs font-normal text-neutral-500">{next.items.length} taksit</span>}
-            </span>
-            <span className="text-xl font-bold tracking-tight tabular-nums">{money(rowSum(next.items))}</span>
-          </div>
-          {next.items[0].kind === 'rec' ? (
-            <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">Günü gelince kendiliğinden işlenir.</p>
-          ) : (
-            payable && (
-              <button type="button" onClick={() => payRow(next.items)} className="mt-3 w-full h-12 rounded-2xl bg-lime-300 text-sky-950 font-bold">
-                Ödedim
-              </button>
-            )
-          )}
-        </section>
-      )}
-
       {advice.length > 0 && (
-        <section className={`${cardBox} pb-2`}>
+        <section className={`${cardBox} pb-2 order-3`}>
           <h2 className="text-lg font-bold">Ne yapmalısın?</h2>
           <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
             {(showAdvice ? advice : advice.slice(0, 1)).map((a, n) => {
@@ -448,7 +473,7 @@ export const PlanHome: React.FC = () => {
       )}
 
       </div>
-      <div className="space-y-3 lg:space-y-5 min-w-0">
+      <div className="stagger contents lg:grid lg:gap-5 min-w-0">
       {plan.living > 0 && month === monthKeyOf(new Date()) && (
         <button
           type="button"
@@ -456,7 +481,7 @@ export const PlanHome: React.FC = () => {
             setSelectedMonth(month);
             drill({ type: 'expense' });
           }}
-          className={`${cardBox} w-full text-left`}
+          className={`${cardBox} order-4 w-full text-left`}
         >
           <span className="flex justify-between">
             <b>Yaşam bütçesi</b>
@@ -471,48 +496,55 @@ export const PlanHome: React.FC = () => {
         </button>
       )}
 
-      <section className={cardBox}>
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-lg font-bold">{next ? 'Sonraki ödemeler' : 'Ödemeler'}</h2>
-          <span className="text-sm text-neutral-500 tabular-nums">{plan.duePending > 0 ? `kalan ${money(plan.duePending)}` : 'hepsi tamam'}</span>
+      <section className={`${cardBox} order-2`} aria-label="Ödemeler">
+        <div className="flex items-center justify-between gap-3">
+          <span>
+            <h2 className="text-lg font-bold">Ödemeler</h2>
+            <span className="block text-sm text-neutral-500 dark:text-neutral-400 tabular-nums">{plan.duePending > 0 ? `kalan ${money(plan.duePending)}` : 'hepsi tamam'}</span>
+          </span>
+          <span className="p-1 rounded-full bg-neutral-100 dark:bg-neutral-800 flex text-sm font-semibold">
+            {[['Takvim', false], ['Liste', true]].map(([label, v]) => (
+              <button
+                key={String(label)}
+                type="button"
+                aria-pressed={asList === v}
+                onClick={() => setAsList(v as boolean)}
+                className={`h-9 px-3.5 rounded-full ${asList === v ? 'bg-sky-900 dark:bg-lime-300 text-white dark:text-sky-950' : 'text-neutral-600 dark:text-neutral-400'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
         </div>
         {done.length > 0 && (
-          <div className="mt-2 h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden" aria-hidden="true">
-            <div className="h-full rounded-full bg-sky-600" style={{ width: `${donePct}%` }} />
+          <div className="mt-3 h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden" aria-hidden="true">
+            <div className="h-full rounded-full bg-sky-600 transition-[width] duration-700" style={{ width: `${donePct}%` }} />
           </div>
         )}
         {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: kartlarda yalnızca asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
-        <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
-          {visible.map(({ key, items }) => {
-            if (items.length === 1) return line(items[0]);
-            const open = openGroups.includes(key);
-            return (
-              <li key={key}>
-                <div className="flex items-center gap-3 py-3">
-                  <IconTile text={items[0].group ?? ''} />
-                  <button type="button" aria-expanded={open} onClick={() => setOpenGroups(open ? openGroups.filter((k) => k !== key) : [...openGroups, key])} className="flex-1 min-w-0 flex items-center gap-3 text-left">
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-semibold leading-snug">{items[0].group}</span>
-                      <span className="flex items-center gap-1 text-xs text-neutral-500">
-                        {when(items[0].date)} · {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 ${open ? 'rotate-180' : ''}`} />
-                      </span>
-                    </span>
-                    <span className="font-bold tabular-nums">{money(rowSum(items))}</span>
-                  </button>
-                  {circle(false, `${items[0].group}: hepsini ödendi işaretle`, () => payRow(items))}
-                </div>
-                {open && <ul className="mb-2">{items.map((i) => line(i, true))}</ul>}
-              </li>
-            );
-          })}
-        </ul>
-        {later.length > 3 && (
-          <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
-            {showAll ? 'Daha az göster' : `Tümünü göster (${later.length - 3} ödeme daha)`}
-          </button>
+        {!asList && plan.items.length > 0 && (
+          <>
+            <PayCalendar month={month} items={plan.items} selected={day} today={today} onSelect={setPickedDay} />
+            {day && dayItems.length > 0 && (
+              <div key={day} className="rise mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+                <p className="flex items-baseline justify-between gap-3">
+                  <span>
+                    {day === nextDay && <span className="text-sm text-neutral-500 dark:text-neutral-400">Sıradaki · </span>}
+                    {when(day)}
+                  </span>
+                  <span className="text-xl font-bold tracking-tight tabular-nums">{dayLeft > 0 ? money(dayLeft) : 'ödendi'}</span>
+                </p>
+                <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {rows.filter((r) => r.items[0].date === day).map((r) => payLine(r, true))}
+                  {dayItems.filter((i) => i.done).map((i) => line(i))}
+                </ul>
+              </div>
+            )}
+          </>
         )}
+        {asList && <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{rows.map((r) => payLine(r))}</ul>}
         {plan.items.length === 0 && <p className="py-3 text-sm text-neutral-500">Bu ay ödeme görünmüyor.</p>}
-        {done.length > 0 && (
+        {asList && done.length > 0 && (
           <>
             <button
               type="button"
@@ -532,7 +564,7 @@ export const PlanHome: React.FC = () => {
       </section>
 
       {flex.length > 0 && payable && (
-        <section className={cardBox}>
+        <section className={`${cardBox} order-5`}>
           <button type="button" aria-expanded={showFlex} onClick={() => setShowFlex(!showFlex)} className="w-full flex items-center gap-3 text-left">
             <span className="flex-1">
               <span className="block font-bold">Günü belli olmayan borçlar</span>

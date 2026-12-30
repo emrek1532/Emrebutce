@@ -5,10 +5,13 @@ import { formatCurrency, convertCurrency } from '../../utils/currencies';
 import { CreditCardModal, InstallmentModal, RecurringModal } from '../modals/DebtModals';
 import { StatementImportModal } from '../modals/StatementImportModal';
 import { CardDetailSheet } from './CardDetailSheet';
+import { CardWallet } from './CardWallet';
+import { CountUp } from '../common/CountUp';
+import { celebrate } from '../../utils/celebrate';
 import { DebtPlanner } from './DebtPlanner';
 import { SubscriptionsCard } from '../common/SubscriptionsCard';
 import { DebtPayoffChart } from '../charts/DebtPayoffChart';
-import { buildMonthPlan, cardLabel, defaultPlanMonth, recurringAmount } from '../../utils/monthPlan';
+import { buildMonthPlan, defaultPlanMonth, recurringAmount } from '../../utils/monthPlan';
 import { bankColor, IconTile } from '../common/IconTile';
 import { budgetMonthOf, monthKeyOf } from '../../utils/budgetMonth';
 import { availableLimitOf, lastStatementKey } from '../../utils/cardStatement';
@@ -139,7 +142,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             type="button"
             aria-pressed={paidNow}
             aria-label={paidNow ? `${inst.title}: ödendi, geri al` : `${inst.title}: bu ayı ödendi işaretle`}
-            onClick={() => (paidNow ? confirm(`${inst.title} ödemesi geri alınsın mı?`) && undoInstallmentPayment(inst.id) : markInstallmentPaid(inst.id))}
+            onClick={() => (paidNow ? confirm(`${inst.title} ödemesi geri alınsın mı?`) && undoInstallmentPayment(inst.id) : (markInstallmentPaid(inst.id), celebrate()))}
             className="shrink-0 -my-2 -mr-2 p-2"
           >
             <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center ${paidNow ? 'bg-sky-600 border-sky-600 text-white' : 'border-neutral-300 dark:border-neutral-600'}`}>
@@ -152,11 +155,11 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   };
 
   return (
-    <div className="space-y-4">
+    <div className={`stagger space-y-4 ${section === 'cards' ? 'max-w-xl mx-auto' : ''}`}>
       {section === 'debts' && (
-        <div className="rounded-3xl bg-sky-900 text-white p-5">
+        <div className="hero rounded-3xl text-white p-5">
           <p className="text-sm text-sky-100">Bu ay kalan taksit ve düzenli gider</p>
-          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{money(Math.round(loadLeft + fixedLeft))}</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums"><CountUp value={loadLeft + fixedLeft} format={(v) => money(Math.round(v))} /></p>
           <p className="mt-2 flex justify-between gap-2 text-sm text-sky-100 tabular-nums">
             <span>taksit {money(Math.round(loadLeft))}</span>
             <span>düzenli gider {money(Math.round(fixedLeft))}</span>
@@ -165,9 +168,9 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       )}
 
       {section === 'cards' && creditCards.length > 0 && (
-        <div className="rounded-3xl bg-sky-900 text-white p-5">
+        <div className="hero rounded-3xl text-white p-5">
           <p className="text-sm text-sky-100">Toplam kart borcu</p>
-          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{money(Math.round(totalCardDebt))}</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums"><CountUp value={totalCardDebt} format={(v) => money(Math.round(v))} /></p>
           {totalCardLimit > 0 && (
             <>
               <div className="mt-4 h-2.5 rounded-full bg-white/15 overflow-hidden">
@@ -297,41 +300,13 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             Henüz kart eklenmedi. "Kart Ekle" ile bankayı, limiti, güncel borcu ve son ödeme gününü girin.
           </p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {creditCards.map((card) => {
-              const left = availableLimitOf(card);
-              const usage = card.limit > 0 ? Math.min(100, ((card.limit - left) / card.limit) * 100) : 0;
-              const item = planItems.find((i) => i.key === `card-${card.id}`);
-              const whole = (v: number) => money(Math.round(v));
-              return (
-                <button key={card.id} type="button" onClick={() => setDetailCardId(card.id)} className={`rounded-3xl p-4 text-left text-white flex flex-col ${bankColor(card.bank)}`}>
-                  <span className="text-sm font-bold leading-tight">{cardLabel(card)}</span>
-                  <span className="text-xs text-white/80">{card.member}</span>
-                  <span className="mt-3 text-xl font-bold tracking-tight tabular-nums">{whole(card.currentDebt)}</span>
-                  {card.limit > 0 && (
-                    <>
-                      <span className="mt-2 h-1.5 rounded-full bg-white/25 overflow-hidden">
-                        <span className={`block h-full rounded-full ${usage >= 90 ? 'bg-rose-300' : 'bg-white'}`} style={{ width: `${usage}%` }} />
-                      </span>
-                      <span className="mt-1.5 text-xs text-white/90 tabular-nums">{left < 0 ? `limit ${whole(-left)} aşıldı` : `kalan limit ${whole(left)}`}</span>
-                    </>
-                  )}
-                  <span className="mt-3 pt-2.5 w-full border-t border-white/20 text-sm leading-snug tabular-nums">
-                    {!item ? (
-                      'Bu ay ödeme yok'
-                    ) : item.done ? (
-                      'Asgari ödendi ✓'
-                    ) : (
-                      <>
-                        <b className="block">Asgari {item.estimated ? '≈ ' : ''}{whole(item.amount - item.paid)}</b>
-                        <span className="text-xs text-white/90">son gün {formatShortDate(new Date(`${item.date}T00:00:00`))}</span>
-                      </>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <CardWallet
+            cards={creditCards}
+            items={planItems}
+            money={(v) => money(Math.round(v))}
+            dayText={(d) => formatShortDate(new Date(`${d}T00:00:00`))}
+            onOpen={setDetailCardId}
+          />
         )}
       </section>
       )}

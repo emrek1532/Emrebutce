@@ -3,6 +3,7 @@ import { useBudget } from '../../context/BudgetContext';
 import type { CreditCardAccount } from '../../types/budget';
 import { availableLimitOf, minimumPaymentOf, periodSpendOf, statementDebtOf } from '../../utils/cardStatement';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
+import { celebrate } from '../../utils/celebrate';
 import { FileText, Pencil, X } from 'lucide-react';
 
 // Karta dokununca açılan detay: özet, hızlı borç ödeme, ekstre yükleme, düzenleme ve bu kartla yapılan son harcamalar
@@ -29,6 +30,7 @@ export const CardDetailSheet: React.FC<{
     if (!(amount > 0)) return;
     if (!confirm(`${card.bank} ${card.name} kartına ${money(amount)} ödeme yapıldı olarak kaydedilsin mi?\nKart borcu düşer, ödeme gider olarak eklenir.`)) return;
     payCardDebt(card.id, amount, true);
+    celebrate();
     setCustom('');
   };
   const customAmount = (() => {
