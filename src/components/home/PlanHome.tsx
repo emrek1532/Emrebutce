@@ -234,10 +234,24 @@ export const PlanHome: React.FC = () => {
         <h2 className="text-lg font-bold">Planını kuralım</h2>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Maaşını, düzenli giderlerini, taksitlerini ve kartlarını bir kez gir. Cebim her ay paranın yetip yetmediğini, neyi ne kadar ödeyeceğini ve ne kadar
-          ayırabileceğini söyler. Hazır bir kurulum dosyan varsa Diğer → Eşitleme & Yedek → "Yedeği Geri Yükle" ile yükle.
+          ayırabileceğini söyler.
         </p>
+        <label className="block w-full py-3.5 rounded-2xl bg-sky-600 text-white text-center font-bold cursor-pointer focus-within:ring-2 focus-within:ring-sky-300">
+          Kurulum dosyamı yükle
+          <input
+            type="file"
+            className="sr-only"
+            onChange={async (e) => {
+              const input = e.currentTarget;
+              const file = input.files?.[0];
+              if (file) await b.importVaultBackup(file);
+              input.value = '';
+            }}
+          />
+        </label>
+        <p className="text-xs text-neutral-500">Sana gönderilen "cebim-kurulum.json" dosyasını önce telefonuna indir, sonra buradan seç. Dosyan yoksa elle başla:</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setActiveTab('installments')} className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold">Maaş ve borç ekle</button>
+          <button type="button" onClick={() => setActiveTab('installments')} className="px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold">Maaş ve borç ekle</button>
           <button type="button" onClick={() => setActiveTab('cards')} className="px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold">Kart ekle</button>
         </div>
       </div>
