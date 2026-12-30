@@ -67,7 +67,7 @@ export const MobileLayout: React.FC<Props> = ({
       {/* Üst çubuk: ad, sürüm, bildirim. Sayfayla birlikte kayar, ekranda yer tutmaz */}
       <header className="px-4 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center justify-between">
         <button type="button" className="flex items-center gap-2 py-2" onClick={() => go('overview')}>
-          <span className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center">
+          <span className="w-8 h-8 rounded-xl bg-sky-900 text-lime-300 flex items-center justify-center">
             <Wallet className="w-4 h-4" />
           </span>
           <span className="text-lg font-extrabold tracking-tight">Cebim</span>

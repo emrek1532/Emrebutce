@@ -20,7 +20,7 @@ export const PalettePicker: React.FC<{ className?: string }> = ({ className = ''
           }}
           className="w-11 h-11 flex items-center justify-center"
         >
-          <span className="w-8 h-8 rounded-full text-white flex items-center justify-center" style={{ backgroundColor: p.color }}>
+          <span className="w-8 h-8 rounded-full ring-1 ring-white/40 text-white flex items-center justify-center" style={{ backgroundColor: p.color }}>
             {current === p.id && <Check className="w-4 h-4" strokeWidth={3} />}
           </span>
         </button>

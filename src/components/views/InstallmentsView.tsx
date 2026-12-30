@@ -154,10 +154,10 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   return (
     <div className="space-y-4">
       {section === 'debts' && (
-        <div className="rounded-3xl bg-sky-100 dark:bg-sky-900 text-sky-950 dark:text-white p-5">
-          <p className="text-sm text-sky-800 dark:text-sky-100">Bu ay kalan taksit ve düzenli gider</p>
-          <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money(Math.round(loadLeft + fixedLeft))}</p>
-          <p className="mt-2 flex justify-between gap-2 text-sm text-sky-800 dark:text-sky-100 tabular-nums">
+        <div className="rounded-3xl bg-sky-900 text-white p-5">
+          <p className="text-sm text-sky-100">Bu ay kalan taksit ve düzenli gider</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{money(Math.round(loadLeft + fixedLeft))}</p>
+          <p className="mt-2 flex justify-between gap-2 text-sm text-sky-100 tabular-nums">
             <span>taksit {money(Math.round(loadLeft))}</span>
             <span>düzenli gider {money(Math.round(fixedLeft))}</span>
           </p>
@@ -165,15 +165,15 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       )}
 
       {section === 'cards' && creditCards.length > 0 && (
-        <div className="rounded-3xl bg-sky-100 dark:bg-sky-900 text-sky-950 dark:text-white p-5">
-          <p className="text-sm text-sky-800 dark:text-sky-100">Toplam kart borcu</p>
-          <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money(Math.round(totalCardDebt))}</p>
+        <div className="rounded-3xl bg-sky-900 text-white p-5">
+          <p className="text-sm text-sky-100">Toplam kart borcu</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{money(Math.round(totalCardDebt))}</p>
           {totalCardLimit > 0 && (
             <>
-              <div className="mt-4 h-2.5 rounded-full bg-white dark:bg-white/15 overflow-hidden">
-                <div className={`h-full rounded-full ${usedPct >= 90 ? 'bg-rose-500' : 'bg-sky-600 dark:bg-sky-300'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
+              <div className="mt-4 h-2.5 rounded-full bg-white/15 overflow-hidden">
+                <div className={`h-full rounded-full ${usedPct >= 90 ? 'bg-rose-400' : 'bg-lime-300'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
               </div>
-              <p className="mt-2 flex justify-between text-sm text-sky-800 dark:text-sky-100 tabular-nums">
+              <p className="mt-2 flex justify-between text-sm text-sky-100 tabular-nums">
                 <span>Limitin %{usedPct} dolu</span>
                 <span>kalan {money(Math.round(totalAvailable))}</span>
               </p>
@@ -307,7 +307,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
                 <button key={card.id} type="button" onClick={() => setDetailCardId(card.id)} className={`rounded-3xl p-4 text-left text-white flex flex-col ${bankColor(card.bank)}`}>
                   <span className="text-sm font-bold leading-tight">{cardLabel(card)}</span>
                   <span className="text-xs text-white/80">{card.member}</span>
-                  <span className="mt-3 text-2xl font-extrabold tracking-tight tabular-nums">{whole(card.currentDebt)}</span>
+                  <span className="mt-3 text-xl font-bold tracking-tight tabular-nums">{whole(card.currentDebt)}</span>
                   {card.limit > 0 && (
                     <>
                       <span className="mt-2 h-1.5 rounded-full bg-white/25 overflow-hidden">

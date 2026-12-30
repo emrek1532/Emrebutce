@@ -56,7 +56,7 @@ const Go: React.FC<{ tab: Parameters<typeof setActiveTab>[0]; children: React.Re
 
 export const GuideView: React.FC = () => (
   <div className="space-y-3 max-w-3xl">
-    <div className="rounded-2xl p-5 text-white bg-sky-700 shadow-sm">
+    <div className="rounded-2xl p-5 text-white bg-sky-900 shadow-sm">
       <p className="flex items-center gap-2 text-lg font-extrabold">
         <BookOpen className="w-5 h-5" /> Cebim nasıl kullanılır?
       </p>
@@ -214,7 +214,7 @@ export const GuideView: React.FC = () => (
       <Formula name="Aynı harcama iki kez görünüyor">
         Kart borcunu "Yeni İşlem" ile girdiysen sil ve Kartlar → Borç Öde kullan. Ekstreyi tekrar yüklemek tekrar eklemez.
       </Formula>
-      <Formula name="Rengi değiştirmek">Telefonda Diğer → Renk, bilgisayarda sol menünün altı: mavi, yeşil ya da mor. Seçim yalnızca o cihazda geçerlidir.</Formula>
+      <Formula name="Rengi değiştirmek">Telefonda Diğer → Renk, bilgisayarda sol menünün altı: lacivert, yeşil ya da mor. Seçim yalnızca o cihazda geçerlidir.</Formula>
       <Formula name="Harcama yanlış karta yazıldı">İşlemler'de kayda dokun → kartı değiştir; kart borçları kendiliğinden düzelir.</Formula>
       <Formula name="Yeni sürüm gelmedi">Uygulamayı tamamen kapatıp aç; sağ üstteki sürüm numarası değişir.</Formula>
     </Section>
