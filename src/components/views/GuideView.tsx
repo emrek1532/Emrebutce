@@ -56,7 +56,7 @@ const Go: React.FC<{ tab: Parameters<typeof setActiveTab>[0]; children: React.Re
 
 export const GuideView: React.FC = () => (
   <div className="space-y-3 max-w-3xl">
-    <div className="rounded-2xl p-5 text-white bg-sky-900 shadow-sm">
+    <div className="rounded-2xl p-5 text-white bg-sky-700 shadow-sm">
       <p className="flex items-center gap-2 text-lg font-extrabold">
         <BookOpen className="w-5 h-5" /> Cebim nasıl kullanılır?
       </p>
@@ -68,7 +68,7 @@ export const GuideView: React.FC = () => (
 
     <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: Plan ekranı" open>
       <ul className="list-disc pl-5 space-y-1.5">
-        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. Üstteki sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
+        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Ayrıntı ve 12 ay</b>'a dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
         <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
         <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
         <li><b>Ne yapmalısın?</b> Satıra dokununca nedenini görürsün. Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
@@ -214,6 +214,7 @@ export const GuideView: React.FC = () => (
       <Formula name="Aynı harcama iki kez görünüyor">
         Kart borcunu "Yeni İşlem" ile girdiysen sil ve Kartlar → Borç Öde kullan. Ekstreyi tekrar yüklemek tekrar eklemez.
       </Formula>
+      <Formula name="Rengi değiştirmek">Telefonda Diğer → Renk, bilgisayarda sol menünün altı: mavi, yeşil ya da mor. Seçim yalnızca o cihazda geçerlidir.</Formula>
       <Formula name="Harcama yanlış karta yazıldı">İşlemler'de kayda dokun → kartı değiştir; kart borçları kendiliğinden düzelir.</Formula>
       <Formula name="Yeni sürüm gelmedi">Uygulamayı tamamen kapatıp aç; sağ üstteki sürüm numarası değişir.</Formula>
     </Section>

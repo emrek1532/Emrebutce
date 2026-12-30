@@ -48,7 +48,7 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
   };
 
   return (
-    <div className="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex flex-col justify-between transition-all hover:border-neutral-300 dark:hover:border-neutral-700">
+    <div className="p-5 rounded-3xl bg-white dark:bg-neutral-900 flex flex-col justify-between">
       <div>
         {/* Top row */}
         <div className="flex items-start justify-between gap-3 mb-3">

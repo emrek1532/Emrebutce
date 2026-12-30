@@ -19,7 +19,7 @@
 /* Koyu tema sistem ayarından değil, uygulamadaki tema düğmesinden gelir (varsayılan açık) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Görsel tema: ana renk çam yeşili (sky adıyla), vurgu fıstık yeşili (lime), hafif yeşile çalan griler.
+/* Görsel tema: ana renk sky adıyla, vurgu lime-300 adıyla durur; kullanıcı rengi seçer (html[data-renk]).
    Kırmızı yalnızca sorun içindir (eksik para, geciken ödeme).
    Rakamlar da aynı yazı tipiyle, eşit genişlikte (tabular) yazılır. */
 @theme {
@@ -56,6 +56,40 @@
 
   --shadow-xs: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px -2px rgb(15 23 42 / 0.06);
   --shadow-sm: 0 1px 3px rgb(15 23 42 / 0.06), 0 6px 16px -6px rgb(15 23 42 / 0.10);
+}
+
+/* Seçilebilir renkler (utils/palette.ts); yeşil yukarıdaki değerlerdir. lime-300: düğme vurgusu */
+html[data-renk='mavi'] {
+  --color-neutral-50: #f4f6fa;
+  --color-neutral-100: #e9edf4;
+  --color-sky-50: #eef5ff;
+  --color-sky-100: #dbe9ff;
+  --color-sky-200: #b8d3ff;
+  --color-sky-300: #8ab4fb;
+  --color-sky-400: #5590ee;
+  --color-sky-500: #2f6fe0;
+  --color-sky-600: #1d57c2;
+  --color-sky-700: #1a479c;
+  --color-sky-800: #193c7d;
+  --color-sky-900: #142e5e;
+  --color-sky-950: #0d1e3f;
+  --color-lime-300: #ffd25e;
+}
+html[data-renk='mor'] {
+  --color-neutral-50: #f7f5f9;
+  --color-neutral-100: #eeeaf2;
+  --color-sky-50: #f7f2fc;
+  --color-sky-100: #ecdffa;
+  --color-sky-200: #d8c0f3;
+  --color-sky-300: #bb95e6;
+  --color-sky-400: #9a68d3;
+  --color-sky-500: #7f48bd;
+  --color-sky-600: #68359f;
+  --color-sky-700: #552b82;
+  --color-sky-800: #45256a;
+  --color-sky-900: #331b4f;
+  --color-sky-950: #1f0f32;
+  --color-lime-300: #ffc6a1;
 }
 
 @layer base {
