@@ -93,7 +93,7 @@ export const GuideView: React.FC = () => (
           Eminevim. Aylık tutar, toplam taksit, ödenen taksit ve ödeme günü.
         </li>
         <li>
-          <b>Birikimlerini ekle</b> (<Go tab="goals">Birikim</Go> → Varlık Ekle): altın, döviz, TL. Değeri güncel fiyatla hesaplanır.
+          <b>Birikimlerini ekle</b> (<Go tab="goals">Birikim</Go> → Varlık Ekle): altın, döviz, TL. Değeri <b>Harem alış</b> fiyatıyla hesaplanır. Harem otomatik vermezse aynı ekranda <b>Harem fiyatını elle yaz</b>'a dokun; en son gelen ya da yazılan fiyat geçerlidir.
         </li>
         <li>
           <b>Son ekstreleri yükle</b> (<Go tab="cards">Kartlar</Go> → Ekstre PDF'i yükle): harcamalar, kart borcu, asgari ve gelmemiş taksitler

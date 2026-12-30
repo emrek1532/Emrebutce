@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import type { AssetHolding, AssetKind, AssetSnapshot } from '../../types/budget';
-import { ASSET_LABELS, cachedPrices, fetchPrices, PriceSnapshot, unitPrice } from '../../utils/assetPrices';
+import { ASSET_LABELS, cachedPrices, fetchPrices, pickPrices, PriceSnapshot, unitPrice } from '../../utils/assetPrices';
+import { amountToRaw, readAmount, showAmount } from '../../utils/amountInput';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
 import { Coins, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 
@@ -15,8 +16,10 @@ const amountText = (a: AssetHolding) => {
 
 // Birikim sekmesinde elde tutulan altın, döviz ve TL birikimleri (Harem Altın alış fiyatıyla)
 export const AssetsSection: React.FC = () => {
-  const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot } = useBudget();
-  const [prices, setPrices] = useState<PriceSnapshot | null>(cachedPrices());
+  const { assets, saveAsset, deleteAsset, familyMembers, currency, assetHistory, recordAssetSnapshot, planSettings, setPlanSettings } = useBudget();
+  const [live, setLive] = useState<PriceSnapshot | null>(cachedPrices());
+  const prices = useMemo(() => pickPrices(live, planSettings.manualPrices), [live, planSettings.manualPrices]);
+  const [typing, setTyping] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<AssetHolding | 'new' | null>(null);
@@ -25,7 +28,7 @@ export const AssetsSection: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      setPrices(await fetchPrices(force));
+      setLive(await fetchPrices(force));
     } catch (e: any) {
       setError(e.message || 'Fiyatlar alınamadı');
     } finally {
@@ -57,10 +60,17 @@ export const AssetsSection: React.FC = () => {
   // Güncel fiyat varken toplam değeri günlük geçmişe yaz
   const allPriced = rows.every((r) => r.value !== null);
   useEffect(() => {
-    if (prices && !error && allPriced && assets.length > 0) recordAssetSnapshot(total);
-  }, [total, prices, error, allPriced, assets.length]);
+    const today = !!prices && new Date(prices.updatedAt).toDateString() === new Date().toDateString();
+    if (today && allPriced && assets.length > 0) recordAssetSnapshot(total);
+  }, [total, prices, allPriced, assets.length]);
 
-  const priceTime = prices?.haremTime?.split(' ')[1]?.slice(0, 5);
+  const priced = prices && new Date(prices.updatedAt);
+  const priceTime =
+    priced &&
+    (priced.toDateString() === new Date().toDateString()
+      ? priced.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      : priced.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }));
+  const priceKinds = KIND_ORDER.filter((k) => k !== 'TRY' && assets.some((a) => a.kind === k));
 
   return (
     <section className="space-y-3">
@@ -83,7 +93,7 @@ export const AssetsSection: React.FC = () => {
         <div className="relative flex items-start justify-between gap-3">
           <div>
             <span className="text-xs font-medium text-white/85">Toplam değer</span>
-            <div className="text-3xl font-extrabold font-mono tracking-tight">{money(total)}</div>
+            <div className="text-3xl font-extrabold font-mono tracking-tight">{money(Math.round(total))}</div>
           </div>
           <button
             type="button"
@@ -92,7 +102,7 @@ export const AssetsSection: React.FC = () => {
             className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {prices ? `Harem alış · ${priceTime ?? ''}` : 'Fiyat yok'}
+            {prices ? `Harem alış · ${priceTime}${prices.manual ? ' (elle)' : ''}` : 'Fiyat yok'}
           </button>
         </div>
         <div className="relative grid grid-cols-3 gap-2 mt-4 text-[11px]">
@@ -105,14 +115,23 @@ export const AssetsSection: React.FC = () => {
           ).map(([label, g]) => (
             <div key={g} className="rounded-xl bg-white/15 px-3 py-2 min-w-0">
               <span className="text-white/80 block">{label}</span>
-              <span className="font-mono font-bold text-sm block truncate">{money(byGroup(g))}</span>
+              <span className="font-mono font-bold text-sm block truncate">{money(Math.round(byGroup(g)))}</span>
             </div>
           ))}
         </div>
         </div>
         <div className="px-2">
         <AssetHistoryChart history={assetHistory} money={money} />
-        {error && <p className="mt-2 text-[11px] text-rose-600">{prices ? 'Güncel fiyatlar alınamadı; son bilinen fiyatlar gösteriliyor.' : 'Harem fiyatları şu an alınamadı; altın ve döviz toplama katılmadı.'}</p>}
+        {error && priceKinds.length > 0 && (
+          <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
+            {prices ? 'Harem şu an otomatik vermedi; son bilinen Harem fiyatı kullanılıyor.' : 'Harem şu an otomatik vermedi; altın ve döviz toplama katılmadı.'}
+          </p>
+        )}
+        {priceKinds.length > 0 && (
+          <button type="button" onClick={() => setTyping(true)} className="my-2 w-full min-h-11 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-sm font-semibold">
+            Harem fiyatını elle yaz
+          </button>
+        )}
         </div>
       </div>
 
@@ -155,6 +174,18 @@ export const AssetsSection: React.FC = () => {
             </div>
           ))}
         </div>
+      )}
+
+      {typing && (
+        <PriceSheet
+          kinds={priceKinds}
+          prices={prices}
+          onClose={() => setTyping(false)}
+          onSave={(items) => {
+            setPlanSettings({ ...planSettings, manualPrices: { updatedAt: new Date().toISOString(), items: { ...planSettings.manualPrices?.items, ...items } } });
+            setTyping(false);
+          }}
+        />
       )}
 
       {editing && (
@@ -207,6 +238,69 @@ const AssetHistoryChart: React.FC<{ history: AssetSnapshot[]; money: (tl: number
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-12 mt-1" role="img" aria-label="Birikim değeri geçmişi">
         <path d={path} fill="none" stroke={up ? '#218463' : '#e11d48'} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
+    </div>
+  );
+};
+
+// Harem'in sitesindeki alış fiyatını yazma: yalnızca elde olan türler sorulur
+const PriceSheet: React.FC<{
+  kinds: AssetKind[];
+  prices: PriceSnapshot | null;
+  onClose: () => void;
+  onSave: (items: Partial<Record<AssetKind, number>>) => void;
+}> = ({ kinds, prices, onClose, onSave }) => {
+  const [raw, setRaw] = useState<Partial<Record<AssetKind, string>>>(() =>
+    Object.fromEntries(kinds.map((k) => [k, amountToRaw(unitPrice(k, prices) ?? 0)]))
+  );
+  return (
+    <div className="overlay z-50 flex items-end sm:items-center justify-center bg-black/60" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-label="Harem alış fiyatları"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const items = Object.fromEntries(kinds.map((k) => [k, Number(raw[k])]).filter(([, v]) => Number(v) > 0));
+          if (Object.keys(items).length === 0) return alert('En az bir fiyat yazın.');
+          onSave(items);
+        }}
+        className="w-full max-w-sm max-h-full flex flex-col bg-white dark:bg-neutral-900 rounded-t-3xl sm:rounded-3xl shadow-2xl"
+      >
+        <div className="px-5 pt-4 flex items-center justify-between">
+          <h4 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">Harem alış fiyatları</h4>
+          <button type="button" aria-label="Kapat" onClick={onClose} className="p-2 -mr-2 text-neutral-500">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="px-5 pb-3 overflow-y-auto space-y-3">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            <a href="https://canlipiyasalar.haremaltin.com" target="_blank" rel="noreferrer" className="font-semibold text-sky-700 dark:text-sky-400 underline">
+              Harem'i aç
+            </a>
+            , <b>Alış</b> sütunundaki rakamları yaz.
+          </p>
+          {kinds.map((k) => (
+            <label key={k} className="flex items-center justify-between gap-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <span>
+                {ASSET_LABELS[k].label}
+                <span className="block text-xs font-normal text-neutral-500">1 {ASSET_LABELS[k].unit} kaç ₺</span>
+              </span>
+              <input
+                inputMode="decimal"
+                value={showAmount(raw[k] ?? '')}
+                onChange={(e) => setRaw({ ...raw, [k]: readAmount(e.target.value, (e.nativeEvent as InputEvent).data) })}
+                placeholder="0"
+                className="w-36 h-11 px-3 text-right font-mono font-bold rounded-xl bg-neutral-100 dark:bg-neutral-800"
+              />
+            </label>
+          ))}
+        </div>
+        <div className="p-4 border-t border-neutral-100 dark:border-neutral-800">
+          <button type="submit" className="w-full h-12 rounded-full bg-lime-300 text-sky-950 font-bold">
+            Kaydet
+          </button>
+        </div>
+      </form>
     </div>
   );
 };
