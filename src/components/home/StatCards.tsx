@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { lastMonths, monthTotals, pctChange } from '../../utils/monthStats';
 import { monthKeyOf, shiftMonthKey } from '../../utils/budgetMonth';
-import { cachedPrices, unitPrice } from '../../utils/assetPrices';
+import { cachedPrices, unitPrice, pickPrices } from '../../utils/assetPrices';
 import { formatCurrency } from '../../utils/currencies';
 import { MiniBars, Sparkline } from './Donut';
 import { useDrill } from '../../utils/drill';
@@ -25,7 +25,7 @@ interface Stat {
 
 // Genel Bakış'ın üstündeki dört renkli kutu: varlık/birikim, gelir, gider, kalan
 export const StatCards: React.FC = () => {
-  const { transactions, selectedMonth, assets, assetHistory } = useBudget();
+  const { transactions, selectedMonth, assets, assetHistory, planSettings } = useBudget();
   const drill = useDrill();
   const money = (v: number) => formatCurrency(v, 'TRY');
 
@@ -38,7 +38,7 @@ export const StatCards: React.FC = () => {
 
     let first: Stat;
     if (assets.length > 0) {
-      const prices = cachedPrices();
+      const prices = pickPrices(cachedPrices(), planSettings.manualPrices);
       const priced = assets.map((a) => {
         const p = unitPrice(a.kind, prices);
         return p === null ? null : p * a.amount;
@@ -109,7 +109,7 @@ export const StatCards: React.FC = () => {
         hint: 'Bu ayın tüm işlemlerini gör'
       }
     ];
-  }, [transactions, selectedMonth, assets, assetHistory]);
+  }, [transactions, selectedMonth, assets, assetHistory, planSettings.manualPrices]);
 
   return (
     <section aria-label="Finansal özet" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

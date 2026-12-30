@@ -179,9 +179,16 @@ export interface AssetSnapshot {
   total: number; // TL
 }
 
+// Harem'in sitesinden bakılıp elle yazılan alış fiyatları (TL)
+export interface ManualPrices {
+  updatedAt: string;
+  items: Partial<Record<AssetKind, number>>;
+}
+
 export interface PlanSettings {
   // Market, yakıt, fatura gibi günlük giderlere ayda ayrılan para (TL)
   livingBudget: number;
+  manualPrices?: ManualPrices;
 }
 
 export interface CloudVaultPayload {

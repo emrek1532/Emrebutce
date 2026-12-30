@@ -1,12 +1,11 @@
-// Birikim değerleme: Harem Altın alış fiyatları (sunucu işlevi "cebim" üzerinden, 5 dk önbellekli)
-import type { AssetKind } from '../types/budget';
-import { SUPABASE_URL } from './cloudStore';
+// Birikim değerleme: Harem Altın alış fiyatları. Cihaz Harem'den doğrudan ister (5 dk önbellek);
+// Harem vermezse kullanıcının Harem sitesinden bakıp yazdığı fiyatlar kullanılır.
+import type { AssetKind, ManualPrices } from '../types/budget';
+import { haremItems, readHarem } from './harem';
 
 export interface PriceSnapshot {
-  source: string;
-  basis: string;
   updatedAt: string;
-  haremTime: string | null;
+  manual?: boolean;
   items: Partial<Record<AssetKind, number | null>>;
 }
 
@@ -28,7 +27,7 @@ export const ASSET_LABELS: Record<AssetKind, { label: string; unit: string; grou
   TRY: { label: 'Türk lirası', unit: '₺', group: 'tl' }
 };
 
-const CACHE_KEY = 'cebim_harem_prices_v1';
+const CACHE_KEY = 'cebim_harem_prices_v2';
 const MAX_AGE_MS = 5 * 60 * 1000;
 
 export function cachedPrices(): PriceSnapshot | null {
@@ -39,18 +38,36 @@ export function cachedPrices(): PriceSnapshot | null {
   }
 }
 
+let failedAt = 0;
+
 export async function fetchPrices(force = false): Promise<PriceSnapshot> {
   const cached = cachedPrices();
   if (!force && cached && Date.now() - new Date(cached.updatedAt).getTime() < MAX_AGE_MS) return cached;
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/cebim?action=prices`);
-  if (!res.ok) throw new Error('Harem fiyatları alınamadı');
-  const data: PriceSnapshot = await res.json();
+  // Harem kabul etmediyse her ekran açılışında yeniden zorlama; yenile düğmesi yine dener
+  if (!force && Date.now() - failedAt < 60 * 60 * 1000) throw new Error('Harem fiyatları alınamadı');
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-  } catch {
-    // önbelleğe yazılamazsa sorun değil
+    const data: PriceSnapshot = { updatedAt: new Date().toISOString(), items: haremItems(await readHarem()) };
+    failedAt = 0;
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    } catch {
+      // önbelleğe yazılamazsa sorun değil
+    }
+    return data;
+  } catch (err) {
+    failedAt = Date.now();
+    throw err;
   }
-  return data;
+}
+
+// Canlı ve elle yazılan Harem fiyatından yenisi geçerli; onda olmayan tür eskisinden tamamlanır
+export function pickPrices(live: PriceSnapshot | null, manual?: ManualPrices): PriceSnapshot | null {
+  if (!manual) return live;
+  const typed: PriceSnapshot = { ...manual, manual: true };
+  if (!live) return typed;
+  const [fresh, old] = typed.updatedAt > live.updatedAt ? [typed, live] : [live, typed];
+  const known = Object.fromEntries(Object.entries(fresh.items).filter(([, v]) => v != null));
+  return { ...fresh, items: { ...old.items, ...known } };
 }
 
 // Birim fiyat (TL); TL için 1
