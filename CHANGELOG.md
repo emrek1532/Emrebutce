@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.4.0 — 30 Aralık 2026
+- Birikim: Harem fiyat vermediği sürece Truncgil alış fiyatı kullanılır, Harem gelince kendiliğinden ona geçilir; kaynağın adı ekranda yazar
+- Elle yazılan Harem fiyatı yazıldığı gün geçerlidir
+
 ## 2.3.1 — 30 Aralık 2026
 - Yanlışlıkla ödendi işaretlenen ve biten borç, Borçlar listesindeki yeşil işarete dokunarak geri alınabilir
 

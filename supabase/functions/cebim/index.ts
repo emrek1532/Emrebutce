@@ -1,8 +1,10 @@
 // Cebim sunucu işlevi (Supabase Edge Function, JWT doğrulaması kapalı; kendi anahtarlarıyla korunur)
+//   GET  ?action=prices  → Truncgil alış fiyatları (altın, döviz)
 //   GET  ?action=vapid   → telefon bildirimi için açık anahtar
 //   POST ?action=cron    → (sadece zamanlayıcı) yaklaşan ödemeler için bildirim gönderir
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
+import { truncgilPrices } from './truncgil.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +34,17 @@ async function vapidKeys(): Promise<{ publicKey: string; privateKey: string }> {
     { name: 'vapid_private', value: keys.privateKey }
   ]);
   return keys;
+}
+
+// ---------- Altın ve döviz fiyatları ----------
+let priceCache: { at: number; body: unknown } | null = null;
+
+async function prices() {
+  if (priceCache && Date.now() - priceCache.at < 5 * 60 * 1000) return priceCache.body;
+  const res = await fetch('https://finans.truncgil.com/v4/today.json', { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Truncgil HTTP ${res.status}`);
+  priceCache = { at: Date.now(), body: truncgilPrices(await res.json()) };
+  return priceCache.body;
 }
 
 // ---------- Ödeme hatırlatmaları ----------
@@ -121,6 +134,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const action = url.searchParams.get('action');
   try {
+    if (action === 'prices') return json(await prices());
     if (action === 'vapid') {
       return json({ publicKey: (await vapidKeys()).publicKey });
     }
