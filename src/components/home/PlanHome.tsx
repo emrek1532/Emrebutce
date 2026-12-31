@@ -12,7 +12,7 @@ import { AmountField, AmountKeys } from '../common/AmountPad';
 import { IconTile } from '../common/IconTile';
 import { CountUp } from '../common/CountUp';
 import { BalanceCard } from './BalanceCard';
-import { currentBalance, setBalance } from '../../utils/bankBalance';
+import { currentBalance, currentCash, setBalance, setCash } from '../../utils/bankBalance';
 import { CardPayPlan } from './CardPayPlan';
 import { PayPlanner } from './PayPlanner';
 import { MoneyRing } from './MoneyRing';
@@ -171,6 +171,24 @@ export const PlanHome: React.FC = () => {
       allowZero: true,
       allowNegative: true,
       onSubmit: (v) => setPlanSettings({ ...planSettings, balance: setBalance(v, transactions, localToday()) })
+    });
+  const pocket = currentCash(planSettings.cash, transactions, localToday());
+  const withdraw = () =>
+    setSheet({
+      title: 'Nakit çektim',
+      hint: 'Bankadan çektiğin tutarı yaz. Bankadan cebine geçer; güncel bakiyen değişmez, gider sayılmaz.',
+      value: 0,
+      submit: 'Cebime ekle',
+      onSubmit: (v) => setPlanSettings({ ...planSettings, cash: setCash(pocket + v, transactions, localToday()) })
+    });
+  const editCash = () =>
+    setSheet({
+      title: 'Cebimdeki nakit',
+      hint: 'Şu an yanında olan parayı say ve yaz. Güncel bakiyen değişmez, yalnızca cep ve banka payı düzelir.',
+      value: Math.max(0, pocket),
+      submit: 'Kaydet',
+      allowZero: true,
+      onSubmit: (v) => setPlanSettings({ ...planSettings, cash: setCash(v, transactions, localToday()) })
     });
   const payCard = (id: string, suggested?: number) => {
     const c = creditCards.find((x) => x.id === id);
@@ -452,7 +470,7 @@ export const PlanHome: React.FC = () => {
   return (
     <div className="max-w-2xl lg:max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-5 items-start text-neutral-900 dark:text-neutral-100">
       <div className="stagger contents lg:grid lg:gap-5 min-w-0">
-      <BalanceCard balance={planSettings.balance} transactions={transactions} pending={months.filter((m) => m.month <= first)} onEdit={editBalance} />
+      <BalanceCard balance={planSettings.balance} transactions={transactions} pending={months.filter((m) => m.month <= first)} onEdit={editBalance} cash={planSettings.cash} onWithdraw={withdraw} onEditCash={editCash} />
       {/* Ayın cevabı: halka + 12 ay */}
       <section className="hero order-1 rounded-3xl text-white overflow-hidden">
         <div className="px-5 pt-5">

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { currentBalance, setBalance } from '../src/utils/bankBalance';
+import { currentBalance, currentCash, setBalance, setCash } from '../src/utils/bankBalance';
 import type { Transaction } from '../src/types/budget';
 
 const tx = (type: Transaction['type'], amount: number, date: string, o: Partial<Transaction> = {}): Transaction => ({
@@ -29,4 +29,13 @@ test('güncel bakiye: önceden girilenler, eski ve ileri tarihli kayıtlar ikinc
   assert.equal(currentBalance(b, later, '2030-05-20').value, -2400);
   // O gün girilmiş yanlış kayıt silinince bakiye geri döner
   assert.equal(currentBalance(b, before.filter((t) => t.amount !== 400), '2030-05-10').value, -1100);
+});
+
+test('cepteki nakit: yalnızca nakit harcama düşer, önce girilen ikinci kez sayılmaz', () => {
+  const nakit = { paymentMethod: 'Nakit' as const };
+  const before = [tx('expense', 100, '2030-05-10', nakit)];
+  const c = setCash(2000, before, '2030-05-10');
+  const txs = [...before, tx('expense', 300, '2030-05-10', nakit), tx('expense', 50, '2030-05-11'), tx('income', 900, '2030-05-11')];
+  assert.equal(currentCash(c, txs, '2030-05-11'), 1700);
+  assert.equal(currentCash(undefined, txs, '2030-05-11'), 0);
 });

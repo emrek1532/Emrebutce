@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.14.0 — 31 Aralık 2026
+- Güncel bakiye artık "Cebimde" ve "Bankada" diye ayrılır; "Nakit çektim" ile çektiğin para cebine geçer, gider sayılmaz
+- Nakit ödediğin harcamalar cebindeki paradan düşer; tutmazsa kutuya dokunup düzeltirsin
+
 ## 2.13.1 — 31 Aralık 2026
 - Plan'daki Güncel bakiye kutusu kuruşuyla görünür (ör. 43.545,60 ₺)
 

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import type { BankBalance, Transaction } from '../../types/budget';
 import type { MonthPlan } from '../../utils/monthPlan';
-import { currentBalance } from '../../utils/bankBalance';
+import { currentBalance, currentCash } from '../../utils/bankBalance';
 import { localToday } from '../../utils/quickEntry';
-import { ChevronDown, Wallet } from 'lucide-react';
+import { Banknote, ChevronDown, Landmark, Wallet } from 'lucide-react';
 
 // Banka uygulamasındaki gibi hep kuruşuyla: 43.545,60 ₺
 const kurus = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -16,7 +16,10 @@ export const BalanceCard: React.FC<{
   transactions: Transaction[];
   pending: MonthPlan[]; // bekleyen kalemleri sayılacak aylar (bu ay ve planlanan ay)
   onEdit: () => void;
-}> = ({ balance, transactions, pending, onEdit }) => {
+  cash?: BankBalance;
+  onWithdraw: () => void;
+  onEditCash: () => void;
+}> = ({ balance, transactions, pending, onEdit, cash, onWithdraw, onEditCash }) => {
   const [open, setOpen] = useState(false);
   const box = 'order-1 rounded-3xl bg-white dark:bg-neutral-900 p-5';
   if (!balance)
@@ -45,6 +48,7 @@ export const BalanceCard: React.FC<{
       <dd className={bold && v <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}>{money(v)}</dd>
     </div>
   );
+  const pocket = currentCash(cash, transactions, localToday());
   const [lira, cents] = money(value).split(',');
   return (
     <section className={box} aria-label="Güncel bakiye">
@@ -63,6 +67,23 @@ export const BalanceCard: React.FC<{
           Düzelt
         </button>
       </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={cash ? onEditCash : onWithdraw} aria-label={`Cebimdeki nakit ${money(pocket)}: düzelt`} className="min-w-0 rounded-2xl bg-lime-50 dark:bg-lime-950/40 px-3 py-2.5 text-left">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+            <Banknote className="w-4 h-4 text-lime-700 dark:text-lime-400" /> Cebimde
+          </span>
+          <span className={`block font-bold tabular-nums ${pocket <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{money(pocket)}</span>
+        </button>
+        <div className="min-w-0 rounded-2xl bg-sky-50 dark:bg-sky-950/40 px-3 py-2.5">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+            <Landmark className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Bankada
+          </span>
+          <span className="block font-bold tabular-nums">{money(value - pocket)}</span>
+        </div>
+      </div>
+      <button type="button" onClick={onWithdraw} className="mt-2 w-full min-h-11 rounded-full bg-neutral-100 dark:bg-neutral-800 text-sm font-semibold">
+        Nakit çektim
+      </button>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 w-full min-h-11 flex items-center gap-2 text-left text-sm border-t border-neutral-100 dark:border-neutral-800">
         <span className="flex-1 text-neutral-500">Bekleyenlerden sonra</span>
         <b className={`tabular-nums ${after <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{money(after)}</b>
