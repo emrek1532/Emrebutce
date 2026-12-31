@@ -219,7 +219,7 @@ export const GuideView: React.FC = () => (
       </Formula>
       <Formula name="Rengi değiştirmek">Telefonda Diğer → Renk, bilgisayarda sol menünün altı: lacivert, yeşil ya da mor. Seçim yalnızca o cihazda geçerlidir.</Formula>
       <Formula name="Harcama yanlış karta yazıldı">İşlemler'de kayda dokun → kartı değiştir; kart borçları kendiliğinden düzelir.</Formula>
-      <Formula name="Yeni sürüm gelmedi">Uygulamayı tamamen kapatıp aç; sağ üstteki sürüm numarası değişir.</Formula>
+      <Formula name="Yeni sürüm gelmedi">Sürüm numarasına dokun (telefonda üstte “Cebim” yazısının yanında, bilgisayarda sol menünün altında): yeni sürüm varsa sorar ve günceller. Kayıtların silinmez.</Formula>
     </Section>
   </div>
 );
