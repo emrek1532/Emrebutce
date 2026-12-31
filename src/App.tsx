@@ -8,6 +8,7 @@ import { NotificationsDrawer } from './components/modals/NotificationsDrawer';
 import { VaultSetupModal } from './components/modals/VaultSetupModal';
 import { AddTransactionModal } from './components/modals/AddTransactionModal';
 import { parseBankSms } from './utils/smsParser';
+import { AskDialog } from './components/common/AskDialog';
 import { TopBanner } from './components/common/TopBanner';
 
 const SharePhoneModal = lazy(() => import('./components/modals/SharePhoneModal').then((m) => ({ default: m.SharePhoneModal })));
@@ -78,6 +79,7 @@ const AppContent: React.FC = () => {
       )}
 
       <TopBanner />
+      <AskDialog />
 
       {/* Global Modals */}
       <CloudSyncModal

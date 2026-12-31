@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { listVaultBackups, VaultBackupInfo } from '../../utils/cloudStore';
@@ -27,9 +28,7 @@ export const AutoBackups: React.FC = () => {
 
   const restore = async (b: VaultBackupInfo) => {
     if (
-      !window.confirm(
-        `${fmt(b.vault_updated_at)} tarihli yedek geri yüklenecek. Bu tarihten sonra girilen kayıtlar tüm cihazlardan silinir. Devam edilsin mi?`
-      )
+      !(await ask(`${fmt(b.vault_updated_at)} tarihli yedek geri yüklenecek. Bu tarihten sonra girilen kayıtlar tüm cihazlardan silinir. Devam edilsin mi?`, 'Geri yükle', true))
     )
       return;
     setBusy(b.slot);

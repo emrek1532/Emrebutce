@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import { notify } from '../../utils/notice';
 import { setActiveTab } from '../../utils/activeTab';
 import React, { useMemo, useState } from 'react';
@@ -85,9 +86,9 @@ export const UpcomingPayments: React.FC<{ compact?: boolean }> = ({ compact }) =
               {r.id.startsWith('inst-') && (
                 <button
                   type="button"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    if (confirm(`${r.title} bu ay ödendi olarak işaretlensin mi? (${money(r.amount)} gider olarak eklenir)`)) markInstallmentPaid(r.id.slice(5));
+                    if ((await ask(`${r.title} bu ay ödendi olarak işaretlensin mi? (${money(r.amount)} gider olarak eklenir)`, 'Ödendi'))) markInstallmentPaid(r.id.slice(5));
                   }}
                   className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
                 >

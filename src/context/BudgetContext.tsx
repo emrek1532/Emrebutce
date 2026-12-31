@@ -1,3 +1,4 @@
+import { ask } from '../utils/ask';
 import { notify } from '../utils/notice';
 import { moveSpending, paidCardOf, payCard, undoCardPayment } from '../utils/cardMoves';
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react';
@@ -1202,9 +1203,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!Array.isArray(d.recurring) || !Array.isArray(d.installments) || !Array.isArray(d.creditCards)) throw new Error('Dosya eksik ya da bozuk.');
         const count = d.recurring.length + d.installments.length + d.creditCards.length + (d.assets?.length ?? 0);
         if (
-          !window.confirm(
-            `Uygulamadaki TÜM mevcut kayıtlar silinecek ve dosyadaki ${count} kayıt yüklenecek. Linki açan diğer telefonlar da değişir.\n\nDevam edilsin mi?`
-          )
+          !(await ask(`Uygulamadaki TÜM mevcut kayıtlar silinecek ve dosyadaki ${count} kayıt yüklenecek. Linki açan diğer telefonlar da değişir.\n\nDevam edilsin mi?`, 'Yükle', true))
         )
           return;
         resetAllData();

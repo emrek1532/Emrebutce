@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAdvice, buildMonthPlan, cardOptions, chooseFullCards, defaultPlanMonth, payPeriods, PlanData } from '../src/utils/monthPlan';
+import { buildAdvice, buildMonthPlan, cardOptions, chooseFullCards, defaultPlanMonth, payPeriods, PlanData, salaryPlan } from '../src/utils/monthPlan';
 import { cutStatement } from '../src/utils/cardStatement';
 
 // Bütün rakamlar uydurmadır
@@ -164,4 +164,25 @@ test('kart seçeneği: ay toplamı yetse de ilk maaşı eksiye düşüren seçen
   // Kartın tamamı 2000, ilk 14 günün yaşam payı 1400
   assert.deepEqual(cardOptions(d(3000, 9000), '2030-05', today).recommended?.ids, []);
   assert.deepEqual(cardOptions(d(4000, 8000), '2030-05', today).recommended?.ids, ['k']);
+});
+
+test('maaş dağılımı: önce ilk maaştan, bitince sonrakinden; araya gelen ödeme bölünür', () => {
+  // Sırayla: kart 1000 (6), taksit 500 (10), kira 2000 (20)
+  const p = buildMonthPlan(data({ recurring: [salary('A', 2500, 1), salary('B', 6000, 5), rent] }), '2030-05', today);
+  const { salaries, uncovered } = salaryPlan(p);
+  assert.deepEqual(salaries.map((s) => [s.title, s.parts.map((x) => [x.item.key, x.amount]), s.left]), [
+    ['A', [['card-c', 1000], ['inst-l', 500], ['rec-k', 1000]], 0],
+    ['B', [['rec-k', 1000]], 5000]
+  ]);
+  assert.deepEqual(uncovered, []);
+  assert.equal(salaries.reduce((s, x) => s + x.left, 0), p.income - p.due);
+});
+
+test('maaş dağılımı: yetmeyen ve maaştan önceki ödeme işaretlenir, küçük gelir maaşa eklenir', () => {
+  const p = buildMonthPlan(data({ recurring: [salary('A', 1000, 1), salary('B', 1200, 15), rent] }), '2030-05', today);
+  const { salaries, uncovered } = salaryPlan(p);
+  assert.deepEqual(salaries[1].parts.map((x) => [x.item.key, x.amount, x.late]), [['inst-l', 500, true], ['rec-k', 700, false]]);
+  assert.deepEqual(uncovered.map((x) => [x.item.key, x.amount]), [['rec-k', 1300]]);
+  const refund = { id: 'i', type: 'income', amount: 200, currency: 'TRY', category: 'Diğer', member: 'A', date: '2030-05-12', description: 'iade', paymentMethod: 'Havale/EFT', createdAt: '' };
+  assert.deepEqual(salaryPlan(buildMonthPlan(data({ transactions: [refund] }), '2030-05', today)).salaries.map((s) => s.amount), [10200]);
 });

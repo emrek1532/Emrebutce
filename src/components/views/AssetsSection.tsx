@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import { notify } from '../../utils/notice';
 import { CountUp } from '../common/CountUp';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -165,7 +166,7 @@ export const AssetsSection: React.FC = () => {
                     <button
                       type="button"
                       aria-label={`${amount} birikimi sil`}
-                      onClick={() => window.confirm(`${amount} birikim kaydı silinsin mi? Para Plan'da yeniden boşta görünür.`) && deleteTransaction(t.id)}
+                      onClick={async () => (await ask(`${amount} birikim kaydı silinsin mi? Para Plan'da yeniden boşta görünür.`, 'Sil', true)) && deleteTransaction(t.id)}
                       className="shrink-0 -my-2 -mr-2 w-11 h-11 flex items-center justify-center text-rose-600 dark:text-rose-400"
                     >
                       <Trash2 className="w-5 h-5" />
@@ -228,8 +229,8 @@ export const AssetsSection: React.FC = () => {
           members={familyMembers.map((m) => m.name)}
           prices={prices}
           onClose={() => setEditing(null)}
-          onDelete={(a) => {
-            if (!window.confirm(`${ASSET_LABELS[a.kind].label} silinsin mi?`)) return;
+          onDelete={async (a) => {
+            if (!(await ask(`${ASSET_LABELS[a.kind].label} silinsin mi?`, 'Sil', true))) return;
             deleteAsset(a.id);
             setEditing(null);
           }}

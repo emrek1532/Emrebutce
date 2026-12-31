@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { EXPENSE_CATEGORIES } from '../../data/initialData';
@@ -74,7 +75,7 @@ export const CategoryLimitsCard: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => confirm(`${l.category} sınırı kaldırılsın mı?`) && deleteCategoryLimit(l.id)}
+                    onClick={async () => (await ask(`${l.category} sınırı kaldırılsın mı?`, 'Kaldır', true)) && deleteCategoryLimit(l.id)}
                     className="p-1 text-neutral-300 hover:text-rose-600"
                     title="Kaldır"
                   >

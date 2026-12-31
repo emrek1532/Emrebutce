@@ -272,7 +272,8 @@ export function buildMonthPlan(data: PlanData, month: string, today = new Date()
   };
 }
 
-// Bir maaştan sonraki maaşa kadar olan dönem: o parayla ne ödenir, sonrakine ne devreder
+// Bir maaştan sonraki maaşa kadar olan dönem. Yalnızca kart önerisinde nakit açığını bulmak için kullanılır;
+// ekrandaki "hangi maaştan ne ödenir" dağılımı salaryPlan'dadır.
 export interface PayPeriod {
   start: string;
   end: string; // dönemin son günü (sonraki maaştan bir gün önce)
@@ -324,6 +325,59 @@ export function payPeriods(plan: MonthPlan): PayPeriod[] {
     carried = left;
     return period;
   });
+}
+
+// Bir ödemenin bir maaştan çıkan parçası
+export interface SalaryPart {
+  item: PlanItem;
+  amount: number;
+  late: boolean; // ödemenin günü bu maaştan önce
+}
+
+export interface SalaryShare {
+  id: string;
+  title: string;
+  date: string;
+  received: boolean;
+  amount: number;
+  parts: SalaryPart[];
+  left: number; // bütün ödemelerden sonra bu maaştan kalan
+}
+
+// Ödemeler tarih sırasıyla önce ilk maaştan, o bitince sonrakinden çıkar; araya denk gelen ödeme bölünür.
+// Ödenmişler de paylarını korur ki işaretledikçe dağılım değişmesin.
+export function salaryPlan(plan: MonthPlan): { salaries: SalaryShare[]; uncovered: SalaryPart[] } {
+  const from = `${plan.month}-01`;
+  const start = (d: string) => (d < from ? from : d);
+  const salaries: SalaryShare[] = [];
+  let small = 0; // ilk maaştan önce gelen küçük gelirler
+  for (const i of [...plan.incomes].sort((a, b) => start(a.date).localeCompare(start(b.date)) || b.amount - a.amount)) {
+    if (i.amount <= 0) continue;
+    // Küçük gelirler (iade vb.) ayrı maaş sayılmaz, bir önceki maaşa eklenir
+    if (i.amount < plan.income * 0.1) {
+      if (salaries.length) salaries[salaries.length - 1].amount = round(salaries[salaries.length - 1].amount + i.amount);
+      else small += i.amount;
+      continue;
+    }
+    salaries.push({ id: i.id, title: i.title, date: start(i.date), received: i.received, amount: round(i.amount + small), parts: [], left: 0 });
+    small = 0;
+  }
+  for (const s of salaries) s.left = s.amount;
+  const uncovered: SalaryPart[] = [];
+  let n = 0;
+  for (const item of plan.items) {
+    let need = item.amount;
+    while (need >= 0.01 && n < salaries.length) {
+      const s = salaries[n];
+      const amount = round(Math.min(need, s.left));
+      if (amount > 0) s.parts.push({ item, amount, late: s.date > item.date });
+      s.left = round(s.left - amount);
+      need = round(need - amount);
+      if (s.left < 0.01) n++;
+    }
+    if (need >= 0.01) uncovered.push({ item, amount: need, late: true });
+  }
+  return { salaries, uncovered };
 }
 
 export interface Advice {

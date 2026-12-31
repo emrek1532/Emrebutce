@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { CreditCardAccount, InstallmentDebt, RecurringItem } from '../../types/budget';
@@ -144,7 +145,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             type="button"
             aria-pressed={paidNow}
             aria-label={paidNow ? `${inst.title}: ödendi, geri al` : `${inst.title}: bu ayı ödendi işaretle`}
-            onClick={() => (paidNow ? confirm(`${inst.title} ödemesi geri alınsın mı?`) && undoInstallmentPayment(inst.id) : (markInstallmentPaid(inst.id), celebrate()))}
+            onClick={async () => (paidNow ? (await ask(`${inst.title} ödemesi geri alınsın mı?`, 'Geri al', true)) && undoInstallmentPayment(inst.id) : (markInstallmentPaid(inst.id), celebrate()))}
             className="shrink-0 -my-2 -mr-2 p-2"
           >
             <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center ${paidNow ? 'bg-sky-600 border-sky-600 text-white' : 'border-neutral-300 dark:border-neutral-600'}`}>
