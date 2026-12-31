@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Currency } from '../../types/budget';
@@ -34,11 +35,11 @@ export const AddGoalModal: React.FC<Props> = ({ isOpen, onClose }) => {
     const cAmt = parseFloat(currentAmount) || 0;
 
     if (isNaN(tAmt) || tAmt <= 0) {
-      alert('Lütfen geçerli bir hedef tutar giriniz.');
+      notify('Lütfen geçerli bir hedef tutar giriniz.');
       return;
     }
     if (!title.trim()) {
-      alert('Lütfen hedef adı giriniz.');
+      notify('Lütfen hedef adı giriniz.');
       return;
     }
 

@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import { setActiveTab } from '../../utils/activeTab';
 import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
@@ -27,10 +28,10 @@ export const UpcomingPayments: React.FC<{ compact?: boolean }> = ({ compact }) =
       } else {
         await enablePush(syncConfig.vaultId, reminders);
         setOn(true);
-        alert('Ödeme hatırlatmaları açıldı. Her sabah 09:00\'da son ödeme tarihine 3 gün, 1 gün kala ve ödeme günü bildirim gelir.');
+        notify('Ödeme hatırlatmaları açıldı. Her sabah 09:00\'da son ödeme tarihine 3 gün, 1 gün kala ve ödeme günü bildirim gelir.');
       }
     } catch (err: any) {
-      alert(err.message || 'Bildirim açılamadı');
+      notify(err.message || 'Bildirim açılamadı');
     } finally {
       setBusy(false);
     }

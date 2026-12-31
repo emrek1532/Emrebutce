@@ -146,6 +146,12 @@ html[data-renk='mor'] {
 }
 
 /* Hareketler: bölümler sırayla yükselir, halka dolar, sütunlar uzar */
+@keyframes banner-in {
+  from { opacity: 0; transform: translateY(-120%); }
+}
+@utility banner-in {
+  animation: banner-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
 }

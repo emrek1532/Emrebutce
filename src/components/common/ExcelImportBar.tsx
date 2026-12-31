@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import React, { useRef, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Download, FileSpreadsheet, FileText } from 'lucide-react';
@@ -16,9 +17,9 @@ export const ExcelImportBar: React.FC = () => {
     if (!file) return;
     setBusy(true);
     try {
-      alert(await importExcel(file));
+      notify(await importExcel(file));
     } catch (err: any) {
-      alert(`Excel yüklenemedi: ${err.message || 'Dosya okunamadı.'}`);
+      notify(`Excel yüklenemedi: ${err.message || 'Dosya okunamadı.'}`);
     } finally {
       setBusy(false);
     }

@@ -1,3 +1,4 @@
+import { notify } from '../utils/notice';
 import { moveSpending, paidCardOf, payCard, undoCardPayment } from '../utils/cardMoves';
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
@@ -1217,7 +1218,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setPlanSettings(d.planSettings ?? { livingBudget: 0 });
         skipNextAutoPushRef.current = false;
         setDirty(true);
-        alert(`${count} kayıt yüklendi. Plan ekranından devam edebilirsin.`);
+        notify(`${count} kayıt yüklendi. Plan ekranından devam edebilirsin.`);
       } else if (parsed.app === 'CebimImport') {
         // Hazır veri dosyası: taksit listesini değiştirir, düzenli kalemleri ekler/günceller.
         // Kartlar ve işlemler olduğu gibi kalır.
@@ -1242,7 +1243,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .filter(([n]) => n)
           .map(([n, label]) => `${n} ${label}`)
           .join(', ')} güncellendi.`;
-        alert(loaded);
+        notify(loaded);
         setNotifications((prev) => [
           {
             id: `import-ok-${Date.now()}`,
@@ -1262,7 +1263,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         throw new Error('Bu dosya bir Cebim yedeği ya da kurulum dosyası değil.');
       }
     } catch (err: any) {
-      alert(`Yedek yükleme hatası: ${err.message || 'Geçersiz dosya veya anahtar.'}`);
+      notify(`Yedek yükleme hatası: ${err.message || 'Geçersiz dosya veya anahtar.'}`);
     }
   };
 

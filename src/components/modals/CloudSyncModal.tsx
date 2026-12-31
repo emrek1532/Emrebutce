@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import React, { useState, useRef } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { parseShareLink } from '../../utils/shareLink';
@@ -218,7 +219,7 @@ export const CloudSyncModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   await rotatePassphrase();
                   setSyncFeedback('Yeni link oluşturuldu. "Linki Paylaş" ile diğer cihazlara yeniden gönderin.');
                 } catch (err: any) {
-                  alert(err.message || 'Link yenilenemedi.');
+                  notify(err.message || 'Link yenilenemedi.');
                 } finally {
                   setRotating(false);
                 }

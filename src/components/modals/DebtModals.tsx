@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import React, { useEffect, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { lastStatementKey } from '../../utils/cardStatement';
@@ -109,7 +110,7 @@ export const CreditCardModal: React.FC<CardModalProps> = ({ isOpen, onClose, edi
       notes: notes.trim() || undefined
     };
     if (!card.bank) {
-      alert('Lütfen bankayı yazın.');
+      notify('Lütfen bankayı yazın.');
       return;
     }
     // Ekstre borcu elle değiştiyse asgari hesabı yeni tutardan başlar
@@ -257,7 +258,7 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
     e.preventDefault();
     const amount = toNumber(monthlyAmount);
     if (!title.trim() || (!(amount > 0) && !editInstallment?.schedule)) {
-      alert('Lütfen ad ve geçerli bir aylık tutar girin.');
+      notify('Lütfen ad ve geçerli bir aylık tutar girin.');
       return;
     }
     const total = flexible ? 1 : Math.max(0, Math.round(Number(totalInstallments) || 0)) || undefined;
@@ -422,7 +423,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
     e.preventDefault();
     const value = toNumber(amount);
     if (!title.trim() || !(value > 0)) {
-      alert('Lütfen ad ve geçerli bir tutar girin.');
+      notify('Lütfen ad ve geçerli bir tutar girin.');
       return;
     }
     const item = {
