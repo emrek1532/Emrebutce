@@ -9,7 +9,7 @@ import { ChevronDown, Wallet } from 'lucide-react';
 // "Bu ay ne kadar harcayabilirim?" — nakit akışına göre ay planı:
 // beklenen gelir − (sabit giderler + taksitler + kart ekstreleri + kartsız diğer harcamalar) = serbest para
 export function useBudgetPlan() {
-  const { transactions, recurring, installments, creditCards, selectedMonth } = useBudget();
+  const { transactions, recurring, installments, creditCards, selectedMonth, planSettings } = useBudget();
   const isPast = selectedMonth !== monthKeyOf(new Date());
   const plan = useMemo(() => {
     const month = isPast ? selectedMonth : monthKeyOf(new Date());
@@ -74,8 +74,9 @@ export function useBudgetPlan() {
         return active && !paid && !i.flexible && i.startDate.slice(0, 7) <= month;
       })
       .reduce((s, i) => s + (i.schedule ? i.schedule.find((x) => !x.paid)?.amount ?? 0 : i.monthlyAmount), 0);
-    // Kartlar: kalan asgari ödemeler (ödeme yapıldıkça azalır)
-    const minimums = creditCards.reduce((s, c) => s + minimumPaymentOf(c), 0);
+    // Kartlar: kalan asgari, Plan'da tamamı seçilen kartta ekstrenin kalanı (ödeme yapıldıkça azalır)
+    const full = planSettings.fullCards?.[month] ?? [];
+    const minimums = creditCards.reduce((s, c) => s + (full.includes(c.id) ? statementDebtOf(c) : minimumPaymentOf(c)), 0);
     const cards = creditCards.reduce((s, c) => s + statementDebtOf(c), 0);
     const pending = fixed + loans + minimums;
 
@@ -84,7 +85,7 @@ export function useBudgetPlan() {
     const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
     const cardPeriod = creditCards.reduce((s, c) => s + periodSpendOf(c), 0);
     return { income, received, incomePending, paidOut, balance, pending, fixed, loans, cards, spent: 0, saved, free, daily: free / daysLeft, daysLeft, cardPeriod, minimums };
-  }, [transactions, recurring, installments, creditCards, isPast, selectedMonth]);
+  }, [transactions, recurring, installments, creditCards, isPast, selectedMonth, planSettings.fullCards]);
 
   return { plan, isPast };
 }
@@ -130,7 +131,7 @@ export const BudgetPlanCard: React.FC<{ defaultOpen?: boolean }> = ({ defaultOpe
         ...(plan.saved > 0 ? ([['Birikime ayrılan', plan.saved]] as [string, number][]) : []),
         ['Bekleyen sabit giderler', plan.fixed],
         ['Bekleyen taksitler', plan.loans],
-        ['Bekleyen kart asgari ödemeleri', plan.minimums]
+        ['Bekleyen kart ödemeleri', plan.minimums]
       ];
 
   return (
@@ -244,7 +245,7 @@ export const BudgetPlanCard: React.FC<{ defaultOpen?: boolean }> = ({ defaultOpe
       </div>
       {!isPast && plan.cards > plan.minimums && (
         <p className="text-[11px] text-amber-700 dark:text-amber-400">
-          Kartlara yalnızca asgari ödemeler sayıldı. Ekstrelerin tamamını öderseniz {money(plan.cards - plan.minimums)} daha gider; kalan ekstre
+          Plan'da tamamını seçmediğin kartlarda asgari sayıldı. Ekstrelerin tamamını öderseniz {money(plan.cards - plan.minimums)} daha gider; kalan ekstre
           sonraki aya faizle devreder.
         </p>
       )}

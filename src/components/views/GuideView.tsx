@@ -68,11 +68,13 @@ export const GuideView: React.FC = () => (
 
     <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: Plan ekranı" open>
       <ul className="list-disc pl-5 space-y-1.5">
-        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Halka</b> gelirin nereye gittiğini gösterir; yeşil parça sana kalandır. <b>12 ayı gör</b>'e dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
+        <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, tamamını seçtiğin kartta <b>ekstrenin tamamı</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Halka</b> gelirin nereye gittiğini gösterir; yeşil parça sana kalandır. <b>12 ayı gör</b>'e dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
         <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
         <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın; yanlış yazdıysan karta dokun, “Son ödemeler”den geri al. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
+        <li><b>Maaş maaş ödeme:</b> Bütün ödemeler (kart, taksit, kira, düzenli gider) maaşların geldiği günlere bölünür. Her ödeme, gününden önce gelen son maaştan çıkar; artan para sonraki maaşa devreder. Yaşam bütçesi gün sayısına göre paylaştırılır. Son maaşın kalanı, üstteki “sana kalan” ile aynıdır. Kırmızı “eksik”, o maaşın sonraki maaş gelene kadar yetmediği demektir. Maaş günü, düzenli gelirde yazdığın gündür.</li>
+        <li><b>Kartları nasıl ödeyeyim?</b> Hepsine asgari, bir kart tam diğerleri asgari, iki kart tam… Her seçenekte ay sonunda ne kalacağını ve kalan borca yaklaşık ne kadar faiz işleyeceğini görürsün. Dokununca plan ve sonraki aylar ona göre değişir; <b>Kartları kendim seçeyim</b> ile hangi kartın tam ödeneceğini sen belirlersin. Seçim yalnızca o ay içindir ve ödeme yapmaz; ödeyince yine kartın yuvarlağına dokun. <b>Önerilen</b>, paran rahat yetiyorsa en çok kartı kapatan seçenektir.</li>
         <li><b>Ne yapmalısın?</b> Satıra dokununca nedenini görürsün. Önce kartların asgarisi, sonra küçük borçlar, kalanın dörtte üçü en küçük borçlu karta, dörtte biri birikime önerilir. Kartın tamamına rahatça yetiyorsa tamamı önerilir.</li>
-        <li><b>Tahminler:</b> ekstresi kesilmemiş kartta asgari yaklaşıktır; kalan borca ayda yaklaşık %4 faiz varsayılır ve gelecek aylarda yalnızca asgari ödendiği kabul edilir. Ekstre gelince PDF'i yükle, rakamlar gerçeğe döner.</li>
+        <li><b>Tahminler:</b> ekstresi kesilmemiş kartta asgari yaklaşıktır; kalan borca ayda yaklaşık %4 faiz varsayılır ve gelecek aylarda tamamını seçmediğin kartlarda asgari ödendiği kabul edilir. Ekstre gelince PDF'i yükle, rakamlar gerçeğe döner.</li>
         <li><b>Günü belli olmayan borç</b> (ör. ustaya): Borçlar → Taksit & Faturalar → Taksit Ekle → "Belirli günü yok".</li>
         <li><b>Harcama:</b> Ortadaki + → tutarı yaz → hangi kartla (ya da nakit/banka) ödediğini seç → kategori → kaydet. Gelir için üstten "Gelir"i seç. Taksit sayısı ve tarih aynı ekranda.</li>
       </ul>
@@ -152,7 +154,7 @@ export const GuideView: React.FC = () => (
       <Formula name="Kartla">Bu ay kredi kartıyla yapılan alışveriş. Henüz hesabından çıkmadı; kart borcunu ödeyince Gider'e girer.</Formula>
       <Formula name="Kalan Bakiye">Gelir − Gider − Birikim. Her ödemede düşer.</Formula>
       <Formula name="Bu ay harcayabileceğin (serbest kalan)">
-        Elindeki para + gelecek gelir − bekleyen ödemeler (ödenmemiş taksit, sabit gider, kart asgarisi). Planlı bir ödemeyi yapınca değişmez,
+        Elindeki para + gelecek gelir − bekleyen ödemeler (ödenmemiş taksit, sabit gider, kart asgarisi ya da Plan'da seçtiysen tamamı). Planlı bir ödemeyi yapınca değişmez,
         çünkü o para zaten ayrılmıştı; plan dışı bir harcama yapınca düşer.
       </Formula>
       <Formula name="Harcama dağılımı / kategoriler">Neye harcadığın: kartlı alışverişler dahil, kart borcu ödemesi hariç (yoksa iki kez sayılır).</Formula>

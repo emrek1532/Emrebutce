@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.8.0 — 31 Aralık 2026
+- Plan: bütün ödemeler maaş günlerine göre bölünür; her maaştan ne ödeneceği, ne kalacağı ve sonraki maaşa ne devredeceği görünür
+- Plan: "Kartları nasıl ödeyeyim?" seçenekleri: hepsine asgari, bir ya da iki kart tam diğerleri asgari, hepsi tam; hangi kartın tam ödeneceği elle de seçilir
+- Kart seçeneklerinde ay sonunda kalan para ve yaklaşık faiz görünür, uygun olan önerilir; seçim plana, 12 aya ve Kartlar sekmesine yansır
+
 ## 2.7.2 — 30 Aralık 2026
 - Ay sonunda sonraki aya yazılan kayıtlar artık Tüm işlemler'de bulunur; girerken hangi ayın bütçesine yazılacağı görünür ve seçilir
 - Kart ödemesi kart penceresinden, hedefe eklenen para hedeften geri alınır; silinen düzenli kayıt geri getirilebilir

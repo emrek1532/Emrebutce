@@ -192,6 +192,8 @@ export interface ManualPrices {
 export interface PlanSettings {
   // Market, yakıt, fatura gibi günlük giderlere ayda ayrılan para (TL)
   livingBudget: number;
+  // Ay (YYYY-MM) → ekstresinin tamamı ödenecek kartlar; seçilmeyenler asgari sayılır
+  fullCards?: Record<string, string[]>;
   manualPrices?: ManualPrices;
 }
 
