@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.8.1 — 31 Aralık 2026
+- Plan: bütün maaşların ödemeleri açık gelir; taksitler sonraki maaşın kapalı kutusunda gizli kalmaz
+- Her maaşta kaç taksit, kart ve düzenli gider olduğu ve her birinin toplamı yazar
+
 ## 2.8.0 — 31 Aralık 2026
 - Plan: bütün ödemeler maaş günlerine göre bölünür; her maaştan ne ödeneceği, ne kalacağı ve sonraki maaşa ne devredeceği görünür
 - Plan: "Kartları nasıl ödeyeyim?" seçenekleri: hepsine asgari, bir ya da iki kart tam diğerleri asgari, hepsi tam; hangi kartın tam ödeneceği elle de seçilir
