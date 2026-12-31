@@ -1,14 +1,14 @@
 // Cebim PWA Service Worker
-const CACHE_NAME = 'cebim-v2.1.0';
+const CACHE_NAME = 'cebim-v2.12.1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png'
+  '/cebim-icon-2.svg',
+  '/cebim-192-2.png',
+  '/cebim-512-2.png',
+  '/cebim-maskable-512-2.png',
+  '/cebim-apple-180-2.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -102,8 +102,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title || 'Cebim', {
       body: data.body || '',
       tag: data.tag || 'cebim',
-      icon: '/pwa-192x192.png',
-      badge: '/pwa-192x192.png',
+      icon: '/cebim-192-2.png',
+      badge: '/cebim-192-2.png',
       data: { url: data.url || '/' }
     })
   );
