@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAdvice, buildMonthPlan, cardOptions, chooseFullCards, defaultPlanMonth, PlanData } from '../src/utils/monthPlan';
+import { buildAdvice, buildMonthPlan, cardOptions, chooseFullCards, defaultPlanMonth, payPeriods, PlanData } from '../src/utils/monthPlan';
 import { cutStatement } from '../src/utils/cardStatement';
 
 // Bütün rakamlar uydurmadır
@@ -125,4 +125,43 @@ test('öneri: iki kart önerilirken aynı para iki kez sayılmaz; tamamı seçil
   assert.equal(ids.filter((id) => id.startsWith('full-')).length, 1);
   const chosen = data({ creditCards: [twoCards[1]], fullCards: { '2030-05': ['k'] } });
   assert.ok(!buildAdvice(chosen, buildMonthPlan(chosen, '2030-05', today), today).some((a) => a.id === 'minimums' || a.id === 'full-k'));
+});
+
+const salary = (id: string, amount: number, dayOfMonth: number) => ({ ...income, id, title: id, amount, dayOfMonth, countForNextMonth: undefined });
+
+test('maaş dönemleri: ödeme önceki son maaştan çıkar, kalan devreder, son kalan boşta kalana eşittir', () => {
+  const save = { id: 's', type: 'saving', amount: 300, currency: 'TRY', category: 'Birikim', member: 'A', date: '2030-05-16', description: 'b', paymentMethod: 'Havale/EFT', createdAt: '' };
+  const p = buildMonthPlan(data({ recurring: [salary('A', 5000, 1), salary('B', 6000, 15), rent], transactions: [save] }), '2030-05', today);
+  const [a, b, ...rest] = payPeriods(p);
+  assert.equal(rest.length, 0);
+  assert.deepEqual([a.start, a.end, b.start, b.end], ['2030-05-01', '2030-05-14', '2030-05-15', '2030-05-31']);
+  assert.deepEqual([a.items.map((i) => i.key), b.items.map((i) => i.key)], [['card-c', 'inst-l'], ['rec-k']]);
+  assert.equal(a.left, Math.round((5000 - 1500 - (4000 * 14) / 31) * 100) / 100);
+  assert.equal(b.carried, a.left);
+  assert.equal(b.extra, 300);
+  assert.equal(b.left, p.free);
+});
+
+test('maaş dönemleri: önceki ay sonunda yatan maaş ayın birinden başlar; maaştan önceki ödeme eksik gösterilir', () => {
+  const [only] = payPeriods(buildMonthPlan(data(), '2030-05', today));
+  assert.deepEqual([only.start, only.end, only.items.length], ['2030-05-01', '2030-05-31', 3]);
+  const p = buildMonthPlan(data({ recurring: [salary('A', 10000, 8), rent] }), '2030-05', today);
+  const [before, after] = payPeriods(p);
+  assert.deepEqual([before.income, before.living, before.left], [0, 0, -1000]);
+  assert.equal(after.left, p.free);
+  assert.deepEqual(payPeriods(buildMonthPlan(data({ recurring: [rent] }), '2030-05', today)), []);
+});
+
+test('maaş dönemleri: küçük gelir yeni dönem açmaz ama hesaba katılır', () => {
+  const refund = { id: 'i', type: 'income', amount: 200, currency: 'TRY', category: 'Diğer', member: 'A', date: '2030-05-12', description: 'iade', paymentMethod: 'Havale/EFT', createdAt: '' };
+  const p = buildMonthPlan(data({ transactions: [refund] }), '2030-05', today);
+  assert.equal(payPeriods(p).length, 1);
+  assert.equal(payPeriods(p)[0].left, p.free);
+});
+
+test('kart seçeneği: ay toplamı yetse de ilk maaşı eksiye düşüren seçenek önerilmez', () => {
+  const d = (first: number, second: number) => data({ recurring: [salary('A', first, 1), salary('B', second, 15)], installments: [], creditCards: [twoCards[1]], livingBudget: 3100 });
+  // Kartın tamamı 2000, ilk 14 günün yaşam payı 1400
+  assert.deepEqual(cardOptions(d(3000, 9000), '2030-05', today).recommended?.ids, []);
+  assert.deepEqual(cardOptions(d(4000, 8000), '2030-05', today).recommended?.ids, ['k']);
 });

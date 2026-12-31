@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
-import { Advice, buildAdvice, buildMonthPlan, defaultPlanMonth, flexibleDebts, forecast, PlanItem } from '../../utils/monthPlan';
+import { Advice, buildAdvice, buildMonthPlan, defaultPlanMonth, flexibleDebts, forecast, PayPeriod, payPeriods, PlanItem } from '../../utils/monthPlan';
 import { budgetMonthOf, monthKeyOf } from '../../utils/budgetMonth';
 import { formatCurrency } from '../../utils/currencies';
 import { localToday } from '../../utils/quickEntry';
@@ -115,6 +115,8 @@ export const PlanHome: React.FC = () => {
   const [showDetail, setShowDetail] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  // Açılıp kapatılan maaş dönemleri; dokunulmadıysa sıradaki ödemenin dönemi açıktır
+  const [periodOpen, setPeriodOpen] = useState<Record<string, boolean>>({});
   const [showFlex, setShowFlex] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
@@ -324,6 +326,65 @@ export const PlanHome: React.FC = () => {
     );
   };
   const done = plan.items.filter((i) => i.done);
+  const periods = payPeriods(plan);
+  const dueIndex = periods.findIndex((p) => p.items.some((i) => !i.done));
+  const short = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+  const signed = (v: number) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`;
+  // Bir maaş ve ondan (sonraki maaşa kadar) çıkacak ödemeler
+  const periodBlock = (p: PayPeriod, n: number) => {
+    const open = periodOpen[p.start] ?? n === Math.max(0, dueIndex);
+    const list = rows.filter((r) => p.items.some((i) => i.key === r.items[0].key));
+    const paid = p.items.reduce((s, i) => s + (i.done ? i.amount : i.paid), 0);
+    const names = [...new Set(p.incomes.map((i) => i.title))].join(' + ');
+    const waiting = p.incomes.some((i) => !i.received);
+    const next = periods[n + 1];
+    const sums: [string, number][] = [
+      ...(n > 0 && p.carried !== 0 ? ([[p.carried < 0 ? 'Önceki dönemin açığı' : 'Önceki maaştan kalan', p.carried]] as [string, number][]) : []),
+      ['Gelen para', p.income],
+      [paid > 0 ? `Ödemeler (${money(paid)} ödendi)` : 'Ödemeler', -p.due],
+      ...(p.living > 0 ? ([['Yaşam payı', -p.living]] as [string, number][]) : []),
+      ...(p.extra > 0 ? ([['Diğer borç ve birikim', -p.extra]] as [string, number][]) : [])
+    ];
+    return (
+      <li key={p.start} className="rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 px-4">
+        <button type="button" aria-expanded={open} onClick={() => setPeriodOpen({ ...periodOpen, [p.start]: !open })} className="w-full py-3 flex items-center gap-3 text-left">
+          <span className="flex-1 min-w-0">
+            <span className="block font-bold leading-snug">{names || 'Maaş gelmeden önce'}</span>
+            <span className="block text-xs text-neutral-500 tabular-nums">
+              {short(p.start)} – {short(p.end)}
+              {p.income > 0 && ` · ${money(p.income)} ${waiting ? 'bekleniyor' : 'geldi'}`}
+            </span>
+          </span>
+          <span className="text-right">
+            <span className="block text-xs text-neutral-500">{p.left < 0 ? 'eksik' : 'kalır'}</span>
+            <span className={`block font-bold tabular-nums ${p.left < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{money(Math.abs(p.left))}</span>
+          </span>
+          <ChevronDown className={`w-4 h-4 shrink-0 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {open && (
+          <div className="pb-3">
+            {list.length > 0 ? (
+              <ul className="divide-y divide-neutral-200 dark:divide-neutral-700">{list.map(payLine)}</ul>
+            ) : (
+              <p className="py-2 text-sm text-neutral-500">{p.items.length > 0 ? 'Bu dönemin ödemeleri tamam.' : 'Bu dönemde ödeme yok.'}</p>
+            )}
+            <dl className="mt-1 pt-2 border-t border-neutral-200 dark:border-neutral-700 text-sm space-y-1 tabular-nums">
+              {sums.map(([label, v]) => (
+                <div key={label} className="flex justify-between gap-3">
+                  <dt className="text-neutral-500">{label}</dt>
+                  <dd>{signed(v)}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3 font-bold">
+                <dt>{p.left < 0 ? 'Eksik' : next ? `Sonraki maaşa (${short(next.start)}) kalan` : 'Ay sonunda kalan'}</dt>
+                <dd className={p.left < 0 ? 'text-rose-600 dark:text-rose-400' : ''}>{signed(p.left)}</dd>
+              </div>
+            </dl>
+          </div>
+        )}
+      </li>
+    );
+  };
   const verdict = plan.free < 0 ? 'Para yetmiyor' : planSettings.livingBudget ? 'Para yetiyor' : 'Ödemelere yetiyor';
   const peak = Math.max(1, ...months.map((m) => Math.abs(m.free)));
   const kindSum = (k: PlanItem['kind']) => plan.items.reduce((s, i) => s + (i.kind === k ? i.amount : 0), 0);
@@ -503,8 +564,13 @@ export const PlanHome: React.FC = () => {
           </div>
         )}
         {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: tamamını seçmediğin kartlarda asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
-        <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{visible.map(payLine)}</ul>
-        {rows.length > 4 && (
+        {/* Maaş varsa bütün ödemeler maaş günlerine göre bölünür, yoksa düz liste */}
+        {periods.length > 0 ? (
+          <ul className="mt-3 space-y-2">{periods.map(periodBlock)}</ul>
+        ) : (
+          <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{visible.map(payLine)}</ul>
+        )}
+        {periods.length === 0 && rows.length > 4 && (
           <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
             {showAll ? 'Daha az göster' : `Tümünü göster (${rows.length - 4} ödeme daha)`}
           </button>

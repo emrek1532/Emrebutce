@@ -56,6 +56,7 @@ export interface MonthPlan {
   living: number;
   livingSpent: number;
   saved: number;
+  extras: { date: string; amount: number }[]; // listede olmayan borç ödemeleri ve birikim, günüyle
   otherPaid: number; // plansız ama borç sayılan ödemeler (vadesiz borçlar)
   free: number;
   // Gün gün gidişatta paranın en çok eksiye düştüğü an (yoksa null)
@@ -265,9 +266,64 @@ export function buildMonthPlan(data: PlanData, month: string, today = new Date()
     livingSpent,
     saved,
     otherPaid,
+    extras: [...rest.filter(isDebt), ...inMonth.filter((t) => t.type === 'saving')].map((t) => ({ date: t.date, amount: tl(t) })),
     free: round(income - due - otherPaid - living - saved),
     shortage
   };
+}
+
+// Bir maaştan sonraki maaşa kadar olan dönem: o parayla ne ödenir, sonrakine ne devreder
+export interface PayPeriod {
+  start: string;
+  end: string; // dönemin son günü (sonraki maaştan bir gün önce)
+  incomes: PlanIncome[];
+  items: PlanItem[];
+  carried: number; // önceki maaştan kalan (eksiyse önceki dönemin açığı)
+  income: number;
+  due: number;
+  living: number; // yaşam bütçesinin gün sayısına düşen payı
+  extra: number; // listede olmayan borç ödemesi ve birikim
+  left: number;
+}
+
+const prevDay = (d: string) => {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() - 1);
+  return x.toISOString().slice(0, 10);
+};
+
+// Ayı maaş günlerine böler: her ödeme, gününden önce gelen son maaştan çıkar; kalan sonraki maaşa devreder.
+// Son dönemin kalanı, ayın "boşta kalan"ına eşittir.
+export function payPeriods(plan: MonthPlan): PayPeriod[] {
+  const from = `${plan.month}-01`;
+  const to = dayInMonth(plan.month, 31);
+  // Önceki ayın sonunda yatan maaş ayın 1'inden başlar. Küçük gelirler (iade vb.) yeni dönem açmaz.
+  const clamp = (d: string) => (d < from ? from : d > to ? to : d);
+  const starts = [...new Set(plan.incomes.filter((i) => i.amount > 0 && i.amount >= plan.income * 0.1).map((i) => clamp(i.date)))].sort();
+  if (!starts.length) return [];
+  // İlk maaştan önce ödeme varsa o günler ayrı gösterilir
+  const early = plan.items.some((i) => clamp(i.date) < starts[0]);
+  const bounds = early ? [from, ...starts] : starts;
+  const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
+  const total = days(starts[0], to);
+  let carried = 0;
+  let livingLeft = plan.living;
+  return bounds.map((start, n) => {
+    const lastOne = n === bounds.length - 1;
+    const end = lastOne ? to : prevDay(bounds[n + 1]);
+    const has = (d: string) => (n === 0 || clamp(d) >= start) && clamp(d) <= end;
+    const incomes = plan.incomes.filter((i) => has(i.date));
+    const items = plan.items.filter((i) => has(i.date));
+    const income = sum(incomes, (i) => i.amount);
+    const due = sum(items, (i) => i.amount);
+    const extra = sum(plan.extras.filter((x) => has(x.date)), (x) => x.amount);
+    const living = lastOne ? round(livingLeft) : start < starts[0] ? 0 : round((plan.living * days(start, end)) / total);
+    livingLeft -= living;
+    const left = round(carried + income - due - living - extra);
+    const period = { start, end, incomes, items, carried, income, due, living, extra, left };
+    carried = left;
+    return period;
+  });
 }
 
 export interface Advice {
@@ -292,6 +348,7 @@ export interface CardOption {
   free: number; // bu seçimle ay sonunda kalan
   interest: number; // asgari ödenen kartlarda kalan borca yaklaşık aylık faiz
   shortage: MonthPlan['shortage'];
+  gap: number; // maaş dönemlerindeki en büyük açık (yoksa 0)
 }
 
 // Seçim yapılınca ayın kartları: daha önce tamamı ödenip biten kart listede kalır, geçmiş aylar atılır
@@ -316,14 +373,15 @@ export function cardOptions(data: PlanData, month: string, today = new Date()) {
       pay: sum(p.items, (i) => (i.kind === 'card' ? i.amount - i.paid : 0)),
       free: p.free,
       interest: sum(cards, (i) => (ids.includes(i.refId) ? 0 : extraOf(i) * ASSUMED_CARD_RATE)),
-      shortage: p.shortage
+      shortage: p.shortage,
+      gap: Math.max(0, ...payPeriods(p).map((x) => -x.left))
     };
   };
   const options = [...open.keys(), open.length].map((n) => optionOf(open.slice(0, n)));
   const selected = optionOf(open.filter((id) => data.fullCards?.[month]?.includes(id)));
-  // Yaşam bütçesi bilinmeden öneri yapılmaz. Ay içinde yeni bir açık yaratan seçenek önerilmez.
+  // Yaşam bütçesi bilinmeden öneri yapılmaz. Bir maaşı sonraki maaş gelmeden eksiye düşüren seçenek önerilmez.
   const base = options[0];
-  const fits = (o: CardOption) => base.free >= (base.free - o.free) * FULL_MARGIN && (o.shortage?.amount ?? 0) <= (base.shortage?.amount ?? 0);
+  const fits = (o: CardOption) => base.free >= (base.free - o.free) * FULL_MARGIN && (o.shortage?.amount ?? 0) <= (base.shortage?.amount ?? 0) && o.gap <= base.gap;
   const recommended = data.livingBudget ? [...options].reverse().find((o) => o === base || fits(o)) : undefined;
   return { cards, options, selected, recommended };
 }
