@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import React, { useState } from 'react';
 import { SavingsGoal } from '../../types/budget';
 import { useBudget } from '../../context/BudgetContext';
@@ -88,8 +89,8 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
               %{percent}
             </span>
             <button
-              onClick={() => {
-                if (confirm(`"${goal.title}" hedefini silmek istediğinize emin misiniz?${last ? '\nBu hedefe eklediğin paralar "Ayırdığım para" bölümüne geçer.' : ''}`)) {
+              onClick={async () => {
+                if ((await ask(`"${goal.title}" hedefini silmek istediğinize emin misiniz?${last ? '\nBu hedefe eklediğin paralar "Ayırdığım para" bölümüne geçer.' : ''}`, 'Sil', true))) {
                   deleteSavingsGoal(goal.id);
                 }
               }}
@@ -189,7 +190,7 @@ export const SavingsGoalCard: React.FC<Props> = ({ goal, onEdit }) => {
         {last && !showDepositInput && (
           <button
             type="button"
-            onClick={() => confirm(`Son eklenen ${lastText} geri alınsın mı?`) && deleteTransaction(last.id)}
+            onClick={async () => (await ask(`Son eklenen ${lastText} geri alınsın mı?`, 'Geri al', true)) && deleteTransaction(last.id)}
             className="mt-1 w-full min-h-10 text-xs font-semibold text-rose-600 dark:text-rose-400"
           >
             Son ekleneni geri al ({lastText})

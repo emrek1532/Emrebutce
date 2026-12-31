@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import type { CreditCardAccount } from '../../types/budget';
@@ -28,9 +29,9 @@ export const CardDetailSheet: React.FC<{
 
   const payments = useMemo(() => transactions.filter((t) => t.paidCardId === card.id).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 5), [transactions, card.id]);
 
-  const pay = (amount: number) => {
+  const pay = async (amount: number) => {
     if (!(amount > 0)) return;
-    if (!confirm(`${card.bank} ${card.name} kartına ${money(amount)} ödeme yapıldı olarak kaydedilsin mi?\nKart borcu düşer, ödeme gider olarak eklenir.`)) return;
+    if (!(await ask(`${card.bank} ${card.name} kartına ${money(amount)} ödeme yapıldı olarak kaydedilsin mi?\nKart borcu düşer, ödeme gider olarak eklenir.`, 'Kaydet'))) return;
     payCardDebt(card.id, amount, true);
     celebrate();
     setCustom('');
@@ -153,7 +154,7 @@ export const CardDetailSheet: React.FC<{
                       <button
                         type="button"
                         aria-label={`${amount} ödemeyi geri al`}
-                        onClick={() => confirm(`${amount} ödeme geri alınsın mı? Kartın borcu yeniden artar.`) && deleteTransaction(t.id)}
+                        onClick={async () => (await ask(`${amount} ödeme geri alınsın mı? Kartın borcu yeniden artar.`, 'Geri al', true)) && deleteTransaction(t.id)}
                         className="w-11 h-11 -mr-2 flex items-center justify-center text-rose-600 dark:text-rose-400"
                       >
                         <Trash2 className="w-5 h-5" />

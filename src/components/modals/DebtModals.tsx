@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import { notify } from '../../utils/notice';
 import React, { useEffect, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
@@ -192,7 +193,7 @@ export const CreditCardModal: React.FC<CardModalProps> = ({ isOpen, onClose, edi
           <label className={labelClass}>Not</label>
           <input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="İsteğe bağlı" />
         </div>
-        <ModalFooter submitLabel={editCard ? 'Kaydet' : 'Kartı Ekle'} onDelete={editCard ? () => confirm(`"${editCard.bank + ' ' + editCard.name}" silinsin mi?`) && (deleteCreditCard(editCard.id), onClose()) : undefined} />
+        <ModalFooter submitLabel={editCard ? 'Kaydet' : 'Kartı Ekle'} onDelete={editCard ? async () => (await ask(`"${editCard.bank + ' ' + editCard.name}" silinsin mi?`, 'Sil', true)) && (deleteCreditCard(editCard.id), onClose()) : undefined} />
       </form>
     </ModalShell>
   );
@@ -374,7 +375,7 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
         <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
           Toplam taksit boş bırakılırsa süresiz (her ay devam eden) ödeme olarak kaydedilir.
         </p>
-        <ModalFooter submitLabel={editInstallment ? 'Kaydet' : 'Taksiti Ekle'} onDelete={editInstallment ? () => confirm(`"${editInstallment.title}" silinsin mi?`) && (deleteInstallment(editInstallment.id), onClose()) : undefined} />
+        <ModalFooter submitLabel={editInstallment ? 'Kaydet' : 'Taksiti Ekle'} onDelete={editInstallment ? async () => (await ask(`"${editInstallment.title}" silinsin mi?`, 'Sil', true)) && (deleteInstallment(editInstallment.id), onClose()) : undefined} />
       </form>
     </ModalShell>
   );
@@ -547,7 +548,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="w-4 h-4" />
           Aktif (günü gelince kendiliğinden işlem olarak eklensin)
         </label>
-        <ModalFooter submitLabel={editItem ? 'Kaydet' : 'Ekle'} onDelete={editItem ? () => confirm(`"${editItem.title}" silinsin mi?`) && (deleteRecurring(editItem.id), onClose()) : undefined} />
+        <ModalFooter submitLabel={editItem ? 'Kaydet' : 'Ekle'} onDelete={editItem ? async () => (await ask(`"${editItem.title}" silinsin mi?`, 'Sil', true)) && (deleteRecurring(editItem.id), onClose()) : undefined} />
       </form>
     </ModalShell>
   );

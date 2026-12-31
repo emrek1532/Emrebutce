@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import { txTone } from '../../utils/txStyle';
 import React from 'react';
 import { useBudget } from '../../context/BudgetContext';
@@ -72,9 +73,9 @@ export const TransactionTable: React.FC<Props> = ({
               </span>
               <button
                 type="button"
-                onClick={(e) => {
+                onClick={async (e) => {
                   e.stopPropagation();
-                  if (confirm(`"${tx.description}" işlemini silmek istediğinize emin misiniz?`)) deleteTransaction(tx.id);
+                  if ((await ask(`"${tx.description}" işlemini silmek istediğinize emin misiniz?`, 'Sil', true))) deleteTransaction(tx.id);
                 }}
                 className="p-1.5 -mr-1 rounded text-neutral-300 hover:text-rose-600"
                 title="Sil"
@@ -179,9 +180,9 @@ export const TransactionTable: React.FC<Props> = ({
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirm(`"${tx.description}" işlemini silmek istediğinize emin misiniz?`)) {
+                          if ((await ask(`"${tx.description}" işlemini silmek istediğinize emin misiniz?`, 'Sil', true))) {
                             deleteTransaction(tx.id);
                           }
                         }}

@@ -1,6 +1,7 @@
+import { ask } from '../../utils/ask';
 import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
-import { Advice, buildAdvice, buildMonthPlan, defaultPlanMonth, flexibleDebts, forecast, PayPeriod, payPeriods, PlanItem } from '../../utils/monthPlan';
+import { Advice, buildAdvice, buildMonthPlan, defaultPlanMonth, flexibleDebts, forecast, PlanItem, SalaryPart, salaryPlan } from '../../utils/monthPlan';
 import { budgetMonthOf, monthKeyOf } from '../../utils/budgetMonth';
 import { formatCurrency } from '../../utils/currencies';
 import { localToday } from '../../utils/quickEntry';
@@ -115,8 +116,8 @@ export const PlanHome: React.FC = () => {
   const [showDetail, setShowDetail] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  // Açılıp kapatılan maaş dönemleri; dokunulmadıysa ödenecek kalemi olan her dönem açıktır
-  const [periodOpen, setPeriodOpen] = useState<Record<string, boolean>>({});
+  // Açılıp kapatılan maaşlar; dokunulmadıysa ödenecek kalemi olan her maaş açıktır
+  const [salaryOpen, setSalaryOpen] = useState<Record<string, boolean>>({});
   const [showFlex, setShowFlex] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
@@ -180,9 +181,9 @@ export const PlanHome: React.FC = () => {
           budgetMonth: month !== monthKeyOf(new Date()) ? month : undefined, description: 'Aylık birikim', paymentMethod: 'Havale/EFT'
         })
     });
-  const payFlexible = (id: string) => {
+  const payFlexible = async (id: string) => {
     const d = installments.find((i) => i.id === id);
-    if (d && confirm(`${d.title}: ${money(d.monthlyAmount)} ödendi olarak işaretlensin mi?`)) markPaid([id]);
+    if (d && (await ask(`${d.title}: ${money(d.monthlyAmount)} ödendi olarak işaretlensin mi?`, 'Ödendi'))) markPaid([id]);
   };
   const markPaid = (ids: string[]) => {
     ids.forEach((id) => b.markInstallmentPaid(id, undefined, month));
@@ -196,12 +197,12 @@ export const PlanHome: React.FC = () => {
   };
   const actionLabel = (a: NonNullable<Advice['action']>) => ({ setLiving: 'Bütçeyi yaz', payCard: 'Ödedim', save: 'Ayır', payFlexible: 'Ödedim' })[a.kind];
 
-  const toggle = (i: PlanItem) => {
+  const toggle = async (i: PlanItem) => {
     if (i.kind === 'card') return payCard(i.refId);
     if (i.kind === 'rec') return;
     if (!i.done) return markPaid([i.refId]);
     const tx = transactions.find((t) => t.installmentInfo?.installmentId === i.refId && budgetMonthOf(t) === month);
-    if (tx && confirm(`${i.title} ödemesi geri alınsın mı?`)) b.deleteTransaction(tx.id);
+    if (tx && (await ask(`${i.title} ödemesi geri alınsın mı?`, 'Geri al', true))) b.deleteTransaction(tx.id);
   };
 
   // Aynı yere aynı gün ödenen taksitler tek satırda toplanır
@@ -250,7 +251,8 @@ export const PlanHome: React.FC = () => {
   const tile = (i: PlanItem) => (
     <IconTile text={i.kind === 'inst' ? `${i.title} ${installments.find((d) => d.id === i.refId)?.creditor ?? ''}` : i.title} bank={i.kind === 'card' ? creditCards.find((c) => c.id === i.refId)?.bank : undefined} />
   );
-  const line = (i: PlanItem, nested = false) => (
+  // share: ödemenin yalnızca bir kısmı bu maaştan çıkıyorsa o kısım
+  const line = (i: PlanItem, nested = false, share?: SalaryPart) => (
     <li key={i.key} className="flex items-center gap-3 py-3">
       {nested ? <span className="w-10 shrink-0" /> : tile(i)}
       <span className="flex-1 min-w-0">
@@ -260,8 +262,10 @@ export const PlanHome: React.FC = () => {
           {!nested && !i.done && sub(i) ? ' · ' : ''}
           {sub(i)}
         </span>
+        {share && share.amount < i.amount - 0.5 && <span className="block text-xs font-semibold text-sky-700 dark:text-sky-300">toplam {money(i.amount)}, bu kadarı bu maaştan</span>}
+        {share?.late && <span className="block text-xs text-amber-700 dark:text-amber-400">son günü bu maaştan önce</span>}
       </span>
-      <span className="font-bold tabular-nums">{money(i.amount)}</span>
+      <span className="font-bold tabular-nums">{money(share?.amount ?? i.amount)}</span>
       {circle(i.done, i.done ? `${i.title} ödendi, geri al` : `${i.title} ödendi olarak işaretle`, () => toggle(i), i.kind === 'rec')}
     </li>
   );
@@ -297,74 +301,81 @@ export const PlanHome: React.FC = () => {
 
   const visible = showAll ? rows : rows.slice(0, 4);
   const rowSum = (items: PlanItem[]) => items.reduce((s, i) => s + i.amount, 0);
-  const payRow = (items: PlanItem[]) => {
+  const payRow = async (items: PlanItem[]) => {
     if (items.length === 1) return toggle(items[0]);
-    if (confirm(`${items[0].group}: ${items.length} taksit (${money(rowSum(items))}) ödendi olarak işaretlensin mi?`))
+    if ((await ask(`${items[0].group}: ${items.length} taksit (${money(rowSum(items))}) ödendi olarak işaretlensin mi?`, 'Ödendi')))
       markPaid(items.map((i) => i.refId));
   };
   // Tek ödeme ya da aynı yere giden taksitlerin açılır satırı
-  const payLine = ({ key, items }: { key: string; items: PlanItem[] }) => {
-    if (items.length === 1) return line(items[0]);
-    const open = openGroups.includes(key);
+  const payLine = ({ key, items, shares }: { key: string; items: PlanItem[]; shares?: SalaryPart[] }) => {
+    const shareOf = (i: PlanItem) => shares?.find((p) => p.item.key === i.key);
+    if (items.length === 1) return line(items[0], false, shareOf(items[0]));
+    const openKey = shares ? `${key}|${shares[0].amount}` : key;
+    const open = openGroups.includes(openKey);
+    const total = shares ? shares.reduce((t, p) => t + p.amount, 0) : rowSum(items);
     return (
       <li key={key}>
         <div className="flex items-center gap-3 py-3">
           <IconTile text={items[0].group ?? ''} />
-          <button type="button" aria-expanded={open} onClick={() => setOpenGroups(open ? openGroups.filter((k) => k !== key) : [...openGroups, key])} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+          <button type="button" aria-expanded={open} onClick={() => setOpenGroups(open ? openGroups.filter((k) => k !== openKey) : [...openGroups, openKey])} className="flex-1 min-w-0 flex items-center gap-3 text-left">
             <span className="flex-1 min-w-0">
               <span className="block font-semibold leading-snug">{items[0].group}</span>
               <span className="flex items-center gap-1 text-xs text-neutral-500">
                 {when(items[0].date)} · {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
               </span>
+              {total < rowSum(items) - 0.5 && <span className="block text-xs font-semibold text-sky-700 dark:text-sky-300">toplam {money(rowSum(items))}, bu kadarı bu maaştan</span>}
+              {shares?.some((p) => p.late) && <span className="block text-xs text-amber-700 dark:text-amber-400">son günü bu maaştan önce</span>}
             </span>
-            <span className="font-bold tabular-nums">{money(rowSum(items))}</span>
+            <span className="font-bold tabular-nums">{money(total)}</span>
           </button>
           {circle(false, `${items[0].group}: hepsini ödendi işaretle`, () => payRow(items))}
         </div>
-        {open && <ul className="mb-2">{items.map((i) => line(i, true))}</ul>}
+        {open && <ul className="mb-2">{items.map((i) => line(i, true, shareOf(i)))}</ul>}
       </li>
     );
   };
   const done = plan.items.filter((i) => i.done);
-  const periods = payPeriods(plan);
-  const short = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+  const { salaries, uncovered } = salaryPlan(plan);
   const signed = (v: number) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`;
-  // Bir maaş ve ondan (sonraki maaşa kadar) çıkacak ödemeler
-  const periodBlock = (p: PayPeriod, n: number) => {
-    const open = periodOpen[p.start] ?? p.items.some((i) => !i.done);
-    const list = rows.filter((r) => p.items.some((i) => i.key === r.items[0].key));
-    const paid = p.items.reduce((s, i) => s + (i.done ? i.amount : i.paid), 0);
-    const byKind = (['inst', 'card', 'rec'] as const).map((k) => ({ k, items: p.items.filter((i) => i.kind === k) })).filter((g) => g.items.length > 0);
-    const counts = byKind.map((g) => `${g.items.length} ${{ inst: 'taksit', card: 'kart', rec: 'düzenli gider' }[g.k]}`).join(' · ');
-    const names = [...new Set(p.incomes.map((i) => i.title))].join(' + ');
-    const waiting = p.incomes.some((i) => !i.received);
-    const next = periods[n + 1];
-    const sums: [string, number][] = [
-      ...(n > 0 && p.carried !== 0 ? ([[p.carried < 0 ? 'Önceki dönemin açığı' : 'Önceki maaştan kalan', p.carried]] as [string, number][]) : []),
-      ['Gelen para', p.income],
-      ...byKind.map((g): [string, number] => [{ inst: 'Taksitler', card: 'Kartlar', rec: 'Düzenli giderler' }[g.k], -rowSum(g.items)]),
-      ...(p.living > 0 ? ([['Yaşam payı', -p.living]] as [string, number][]) : []),
-      ...(p.extra > 0 ? ([['Diğer borç ve birikim', -p.extra]] as [string, number][]) : [])
-    ];
+  // Maaşın ödenmemiş parçaları; aynı yere aynı gün gidenler ana listedeki gibi toplanır
+  const partRows = (list: SalaryPart[]) =>
+    rows
+      .map((r) => ({ key: r.key, shares: list.filter((p) => r.items.some((i) => i.key === p.item.key)) }))
+      .filter((r) => r.shares.length > 0)
+      .map((r) => ({ ...r, items: r.shares.map((p) => p.item) }));
+  const sumRow = (label: string, v: number, bold = false) => (
+    <div key={label} className={`flex justify-between gap-3 ${bold ? 'font-bold' : ''}`}>
+      <dt className={bold ? '' : 'text-neutral-500'}>{label}</dt>
+      <dd className={bold && v < 0 ? 'text-rose-600 dark:text-rose-400' : ''}>{signed(v)}</dd>
+    </div>
+  );
+  // Bir maaş ve ondan çıkacak ödemeler
+  const salaryBlock = (s: { id: string; title: string; info: string; parts: SalaryPart[]; left: number | null }) => {
+    const list = partRows(s.parts);
+    const open = salaryOpen[s.id] ?? list.length > 0;
+    const paid = s.parts.reduce((t, p) => t + (p.item.done ? p.amount : 0), 0);
+    const out = s.parts.reduce((t, p) => t + p.amount, 0);
+    const kinds = (['inst', 'card', 'rec'] as const)
+      .map((k) => ({ k, parts: s.parts.filter((p) => p.item.kind === k) }))
+      .filter((g) => g.parts.length > 0);
     return (
-      <li key={p.start} className="rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 px-4">
-        <button type="button" aria-expanded={open} onClick={() => setPeriodOpen({ ...periodOpen, [p.start]: !open })} className="w-full py-3 flex items-center gap-3 text-left">
+      <li key={s.id} className="rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 px-4">
+        <button type="button" aria-expanded={open} onClick={() => setSalaryOpen({ ...salaryOpen, [s.id]: !open })} className="w-full py-3 flex items-center gap-3 text-left">
           <span className="flex-1 min-w-0">
-            <span className="block font-bold leading-snug">{names || 'Maaş gelmeden önce'}</span>
-            <span className="block text-xs text-neutral-500 tabular-nums">
-              {short(p.start)} – {short(p.end)}
-              {p.income > 0 && ` · ${money(p.income)} ${waiting ? 'bekleniyor' : 'geldi'}`}
-            </span>
-            {counts && (
+            <span className="block font-bold leading-snug">{s.title}</span>
+            <span className="block text-xs text-neutral-500 tabular-nums">{s.info}</span>
+            {kinds.length > 0 && (
               <span className="block text-xs text-neutral-500 tabular-nums">
-                {counts}
+                {kinds.map((g) => `${g.parts.length} ${{ inst: 'taksit', card: 'kart', rec: 'düzenli gider' }[g.k]}`).join(' · ')}
                 {paid > 0 && ` · ${money(paid)} ödendi`}
               </span>
             )}
           </span>
           <span className="text-right">
-            <span className="block text-xs text-neutral-500">{p.left < 0 ? 'eksik' : 'kalır'}</span>
-            <span className={`block font-bold tabular-nums ${p.left < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{money(Math.abs(p.left))}</span>
+            <span className="block text-xs text-neutral-500">{s.left === null ? 'eksik' : s.left < 1 ? '' : 'kalır'}</span>
+            <span className={`block font-bold tabular-nums ${s.left === null ? 'text-rose-600 dark:text-rose-400' : s.left < 1 ? 'text-neutral-500' : 'text-emerald-700 dark:text-emerald-400'}`}>
+              {s.left === null ? money(out) : s.left < 1 ? 'hepsi gider' : money(s.left)}
+            </span>
           </span>
           <ChevronDown className={`w-4 h-4 shrink-0 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -373,19 +384,11 @@ export const PlanHome: React.FC = () => {
             {list.length > 0 ? (
               <ul className="divide-y divide-neutral-200 dark:divide-neutral-700">{list.map(payLine)}</ul>
             ) : (
-              <p className="py-2 text-sm text-neutral-500">{p.items.length > 0 ? 'Bu dönemin ödemeleri tamam.' : 'Bu dönemde ödeme yok.'}</p>
+              <p className="py-2 text-sm text-neutral-500">{s.parts.length > 0 ? 'Bu maaştan çıkacak ödemeler tamam.' : 'Bu maaşa ödeme kalmadı.'}</p>
             )}
             <dl className="mt-1 pt-2 border-t border-neutral-200 dark:border-neutral-700 text-sm space-y-1 tabular-nums">
-              {sums.map(([label, v]) => (
-                <div key={label} className="flex justify-between gap-3">
-                  <dt className="text-neutral-500">{label}</dt>
-                  <dd>{signed(v)}</dd>
-                </div>
-              ))}
-              <div className="flex justify-between gap-3 font-bold">
-                <dt>{p.left < 0 ? 'Eksik' : next ? `Sonraki maaşa (${short(next.start)}) kalan` : 'Ay sonunda kalan'}</dt>
-                <dd className={p.left < 0 ? 'text-rose-600 dark:text-rose-400' : ''}>{signed(p.left)}</dd>
-              </div>
+              {kinds.map((g) => sumRow({ inst: 'Taksitler', card: 'Kartlar', rec: 'Düzenli giderler' }[g.k], -g.parts.reduce((t, p) => t + p.amount, 0)))}
+              {s.left !== null && sumRow('Bu maaştan kalan', s.left, true)}
             </dl>
           </div>
         )}
@@ -571,13 +574,26 @@ export const PlanHome: React.FC = () => {
           </div>
         )}
         {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: tamamını seçmediğin kartlarda asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
-        {/* Maaş varsa bütün ödemeler maaş günlerine göre bölünür, yoksa düz liste */}
-        {periods.length > 0 ? (
-          <ul className="mt-3 space-y-2">{periods.map(periodBlock)}</ul>
+        {/* Maaş varsa bütün ödemeler sırayla maaşlara dağıtılır, yoksa düz liste */}
+        {salaries.length > 0 ? (
+          <>
+            <ul className="mt-3 space-y-2">
+              {salaries.map((x) =>
+                salaryBlock({ ...x, info: `${Number(x.date.slice(8))} ${MONTHS[Number(x.date.slice(5, 7)) - 1]} · ${money(x.amount)} ${x.received ? 'geldi' : 'bekleniyor'}` })
+              )}
+              {uncovered.length > 0 && salaryBlock({ id: 'uncovered', title: 'Maaşların yetmediği', info: 'bu ödemelere para kalmıyor', parts: uncovered, left: null })}
+            </ul>
+            <dl className="mt-3 px-4 text-sm space-y-1 tabular-nums">
+              {sumRow('Bütün ödemelerden sonra', plan.income - plan.due)}
+              {plan.living > 0 && sumRow('Yaşam bütçesi', -plan.living)}
+              {plan.otherPaid + plan.saved > 0 && sumRow('Diğer borç ve birikim', -(plan.otherPaid + plan.saved))}
+              {sumRow(plan.free < 0 ? 'Eksik' : 'Sana kalan', plan.free, true)}
+            </dl>
+          </>
         ) : (
           <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{visible.map(payLine)}</ul>
         )}
-        {periods.length === 0 && rows.length > 4 && (
+        {salaries.length === 0 && rows.length > 4 && (
           <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
             {showAll ? 'Daha az göster' : `Tümünü göster (${rows.length - 4} ödeme daha)`}
           </button>

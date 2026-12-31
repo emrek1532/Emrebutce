@@ -1,3 +1,4 @@
+import { ask } from '../../utils/ask';
 import { notify } from '../../utils/notice';
 import React, { useState, useRef } from 'react';
 import { useBudget } from '../../context/BudgetContext';
@@ -209,9 +210,7 @@ export const CloudSyncModal: React.FC<Props> = ({ isOpen, onClose }) => {
               disabled={rotating || !syncConfig.vaultId}
               onClick={async () => {
                 if (
-                  !window.confirm(
-                    'Yeni bir paylaşım linki oluşturulacak. Eski link artık çalışmaz; bu cihaz dışındaki herkese yeni linki göndermeniz gerekir. Devam edilsin mi?'
-                  )
+                  !(await ask('Yeni bir paylaşım linki oluşturulacak. Eski link artık çalışmaz; bu cihaz dışındaki herkese yeni linki göndermeniz gerekir. Devam edilsin mi?', 'Linki yenile', true))
                 )
                   return;
                 setRotating(true);
@@ -291,11 +290,9 @@ export const CloudSyncModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </p>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  window.confirm(
-                    'Tüm harcama, gelir, kart, taksit, hedef ve limit kayıtları linki açan TÜM cihazlardan silinecek. Bu işlem geri alınamaz.\n\nÖnce "Şifreli Yedek" indirmeniz önerilir. Devam edilsin mi?'
-                  )
+                  (await ask('Tüm harcama, gelir, kart, taksit, hedef ve limit kayıtları linki açan TÜM cihazlardan silinecek. Bu işlem geri alınamaz.\n\nÖnce "Şifreli Yedek" indirmeniz önerilir. Devam edilsin mi?', 'Hepsini sil', true))
                 ) {
                   resetAllData();
                   setSyncFeedback('Tüm veriler sıfırlandı. Boş hali diğer cihazlara da gönderiliyor.');
