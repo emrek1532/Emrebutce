@@ -28,3 +28,8 @@ export const currentBalance = (b: BankBalance, txs: Transaction[], today: string
   const { inn, out } = flow(txs, b.date, today);
   return { value: round(b.amount + inn - b.inn - (out - b.out)), change: round(inn - b.inn - (out - b.out)) };
 };
+
+// Cepteki nakit: güncel bakiyenin parçasıdır, yalnızca "Nakit" ödenen harcamalar düşer
+const cashOnly = (txs: Transaction[]) => txs.filter((t) => t.type === 'expense' && t.paymentMethod === 'Nakit');
+export const setCash = (amount: number, txs: Transaction[], today: string) => setBalance(amount, cashOnly(txs), today);
+export const currentCash = (cash: BankBalance | undefined, txs: Transaction[], today: string) => (cash ? currentBalance(cash, cashOnly(txs), today).value : 0);

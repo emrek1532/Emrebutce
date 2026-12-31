@@ -219,6 +219,8 @@ export interface PlanSettings {
   // Ay (YYYY-MM) → kullanıcının kendi planı
   myPlan?: Record<string, MyMonthPlan>;
   balance?: BankBalance;
+  // Güncel bakiyenin cepteki kısmı; nakit harcadıkça azalır
+  cash?: BankBalance;
   manualPrices?: ManualPrices;
 }
 
