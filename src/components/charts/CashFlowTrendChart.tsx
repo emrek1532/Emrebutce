@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
-import { budgetMonthOf, isCashExpense } from '../../utils/budgetMonth';
+import { budgetMonthOf, isCashExpense, lastEntryMonth, monthKeyOf, shiftMonthKey } from '../../utils/budgetMonth';
 
 interface MonthData {
   key: string;
   label: string;
   income: number;
   expense: number;
-  savings: number;
+  saving: number; // birikime ayrılan
+  left: number;
 }
 
 export const CashFlowTrendChart: React.FC = () => {
@@ -18,7 +19,9 @@ export const CashFlowTrendChart: React.FC = () => {
   // Generate last 6 months list
   const monthsData: MonthData[] = React.useMemo(() => {
     const list: MonthData[] = [];
-    const now = new Date();
+    // Ay sonunda sonraki ayın bütçesine kayıt yazıldıysa grafik o aya kadar gider
+    const thisMonth = monthKeyOf(new Date());
+    const end = lastEntryMonth(transactions) > thisMonth ? shiftMonthKey(thisMonth, 1) : thisMonth;
 
     const monthNames = [
       'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -26,19 +29,18 @@ export const CashFlowTrendChart: React.FC = () => {
     ];
 
     for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const key = `${y}-${m}`;
-      const label = `${monthNames[d.getMonth()]} ${y.toString().slice(-2)}`;
+      const key = shiftMonthKey(end, -i);
+      const label = `${monthNames[Number(key.slice(5)) - 1]} ${key.slice(2, 4)}`;
 
       let income = 0;
       let expense = 0;
+      let saving = 0;
 
       transactions.forEach((tx) => {
         if (budgetMonthOf(tx) === key) {
           const val = convertCurrency(tx.amount, tx.currency, currency);
           if (tx.type === 'income') income += val;
+          else if (tx.type === 'saving') saving += val;
           // Kartlı harcama nakit çıkışı değil; kart borcu ödemesi gider olarak sayılır
           else if (isCashExpense(tx)) expense += val;
         }
@@ -49,7 +51,8 @@ export const CashFlowTrendChart: React.FC = () => {
         label,
         income,
         expense,
-        savings: income - expense
+        saving,
+        left: income - expense - saving
       });
     }
 
@@ -57,7 +60,7 @@ export const CashFlowTrendChart: React.FC = () => {
   }, [transactions, currency]);
 
   // Eksen: en büyük değeri 3 eşit, yuvarlak adıma böl (ör. 25.000 / 50.000 / 75.000)
-  const peak = Math.max(...monthsData.map((m) => Math.max(m.income, m.expense)), 1);
+  const peak = Math.max(...monthsData.map((m) => Math.max(m.income, m.expense, m.saving)), 1);
   const rawStep = peak / 3;
   const pow = Math.pow(10, Math.floor(Math.log10(rawStep)));
   const step = ([1, 2, 2.5, 5, 10].find((f) => f * pow >= rawStep) ?? 10) * pow;
@@ -106,17 +109,24 @@ export const CashFlowTrendChart: React.FC = () => {
                           <span>Gider:</span>
                           <span>-{formatCurrency(m.expense, currency)}</span>
                         </div>
+                        {m.saving > 0 && (
+                          <div className="flex items-center justify-between gap-4 text-amber-400 font-mono">
+                            <span>Birikim:</span>
+                            <span>-{formatCurrency(m.saving, currency)}</span>
+                          </div>
+                        )}
                         <div className="border-t border-neutral-700 mt-1 pt-1 flex items-center justify-between gap-4 font-bold font-mono">
-                          <span>Fark:</span>
-                          <span className={m.savings >= 0 ? 'text-sky-400' : 'text-rose-400'}>
-                            {m.savings >= 0 ? '+' : ''}
-                            {formatCurrency(m.savings, currency)}
+                          <span>Artan:</span>
+                          <span className={m.left >= 0 ? 'text-sky-400' : 'text-rose-400'}>
+                            {m.left >= 0 ? '+' : ''}
+                            {formatCurrency(m.left, currency)}
                           </span>
                         </div>
                       </div>
                     )}
                     <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-sky-600 to-sky-600 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${incomeH}%`, minHeight: m.income > 0 ? 3 : 0 }} />
-                    <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-neutral-400 to-neutral-400 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${expenseH}%`, minHeight: m.expense > 0 ? 3 : 0 }} />
+                    <div className="w-1/2 max-w-[18px] bg-gradient-to-t from-rose-500 to-rose-500 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${expenseH}%`, minHeight: m.expense > 0 ? 3 : 0 }} />
+                    {m.saving > 0 && <div className="w-1/2 max-w-[18px] bg-amber-500 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${(m.saving / maxVal) * 100}%`, minHeight: 3 }} />}
                   </div>
                 );
               })}
@@ -141,6 +151,10 @@ export const CashFlowTrendChart: React.FC = () => {
         <div className="flex items-center gap-1.5">
           <span className="w-3 h-3 rounded-sm bg-rose-500" />
           <span>Gider</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded-sm bg-amber-500" />
+          <span>Birikim</span>
         </div>
       </div>
     </div>

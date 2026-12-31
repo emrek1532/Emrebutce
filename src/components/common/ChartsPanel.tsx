@@ -23,7 +23,7 @@ export const ChartsPanel: React.FC = () => {
         <CategoryDonutChart compact />
       </div>
       <div className={card}>
-        <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">Son 6 ay gelir / gider</h3>
+        <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">Son 6 ay gelir, gider, birikim</h3>
         <CashFlowTrendChart />
       </div>
       <YearSummaryCard />
