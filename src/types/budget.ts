@@ -189,11 +189,19 @@ export interface ManualPrices {
   items: Partial<Record<AssetKind, number>>;
 }
 
+// Kullanıcının bir ay için kurduğu ödeme planı
+export interface MyMonthPlan {
+  salary: Record<string, string>; // ödeme anahtarı (inst-…, card-…, rec-…) → hangi maaştan
+  cards?: Record<string, number>; // kart → o ay ödenecek toplam tutar (asgari/tamamı dışında yazıldıysa)
+}
+
 export interface PlanSettings {
   // Market, yakıt, fatura gibi günlük giderlere ayda ayrılan para (TL)
   livingBudget: number;
   // Ay (YYYY-MM) → ekstresinin tamamı ödenecek kartlar; seçilmeyenler asgari sayılır
   fullCards?: Record<string, string[]>;
+  // Ay (YYYY-MM) → kullanıcının kendi planı
+  myPlan?: Record<string, MyMonthPlan>;
   manualPrices?: ManualPrices;
 }
 

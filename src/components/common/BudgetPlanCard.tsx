@@ -76,7 +76,12 @@ export function useBudgetPlan() {
       .reduce((s, i) => s + (i.schedule ? i.schedule.find((x) => !x.paid)?.amount ?? 0 : i.monthlyAmount), 0);
     // Kartlar: kalan asgari, Plan'da tamamı seçilen kartta ekstrenin kalanı (ödeme yapıldıkça azalır)
     const full = planSettings.fullCards?.[month] ?? [];
-    const minimums = creditCards.reduce((s, c) => s + (full.includes(c.id) ? statementDebtOf(c) : minimumPaymentOf(c)), 0);
+    const minimums = creditCards.reduce((s, c) => {
+      const min = minimumPaymentOf(c);
+      const own = planSettings.myPlan?.[month]?.cards?.[c.id];
+      const paid = thisMonth.filter((t) => t.paidCardId === c.id).reduce((x, t) => x + toTry(t), 0);
+      return s + (full.includes(c.id) ? statementDebtOf(c) : own === undefined ? min : Math.min(statementDebtOf(c), Math.max(min, own - paid)));
+    }, 0);
     const cards = creditCards.reduce((s, c) => s + statementDebtOf(c), 0);
     const pending = fixed + loans + minimums;
 
@@ -85,7 +90,7 @@ export function useBudgetPlan() {
     const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
     const cardPeriod = creditCards.reduce((s, c) => s + periodSpendOf(c), 0);
     return { income, received, incomePending, paidOut, balance, pending, fixed, loans, cards, spent: 0, saved, free, daily: free / daysLeft, daysLeft, cardPeriod, minimums };
-  }, [transactions, recurring, installments, creditCards, isPast, selectedMonth, planSettings.fullCards]);
+  }, [transactions, recurring, installments, creditCards, isPast, selectedMonth, planSettings.fullCards, planSettings.myPlan]);
 
   return { plan, isPast };
 }

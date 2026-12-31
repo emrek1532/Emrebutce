@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAdvice, buildMonthPlan, cardOptions, chooseFullCards, defaultPlanMonth, payPeriods, PlanData, salaryPlan } from '../src/utils/monthPlan';
+import { buildAdvice, buildMonthPlan, cardOptions, chooseFullCards, defaultPlanMonth, payPeriods, PlanData, plannerRows, rowAmount, salaryPlan, savePlan, autoPick } from '../src/utils/monthPlan';
 import { cutStatement } from '../src/utils/cardStatement';
 
 // Bütün rakamlar uydurmadır
@@ -185,4 +185,69 @@ test('maaş dağılımı: yetmeyen ve maaştan önceki ödeme işaretlenir, kü�
   assert.deepEqual(uncovered.map((x) => [x.item.key, x.amount]), [['rec-k', 1300]]);
   const refund = { id: 'i', type: 'income', amount: 200, currency: 'TRY', category: 'Diğer', member: 'A', date: '2030-05-12', description: 'iade', paymentMethod: 'Havale/EFT', createdAt: '' };
   assert.deepEqual(salaryPlan(buildMonthPlan(data({ transactions: [refund] }), '2030-05', today)).salaries.map((s) => s.amount), [10200]);
+});
+
+const two = [salary('A', 5000, 1), salary('B', 6000, 15), rent];
+const usta = loan({ id: 'u', title: 'Usta', monthlyAmount: 1500, totalInstallments: 1, paidInstallments: 0, remainingInstallments: 1, flexible: true });
+
+test('kendi planım: seçilen ödeme seçilen maaştan çıkar, seçilmeyen ayrı kalır; maaş yatınca seçim bozulmaz', () => {
+  const myPlan = { '2030-05': { salary: { 'rec-k': 'rec-A', 'inst-l': 'rec-B' } } };
+  const got = { id: 'rec-A-2030-05', type: 'income', amount: 5000, currency: 'TRY', category: 'Maaş & Ücret', member: 'A', date: '2030-05-01', description: 'A', paymentMethod: 'Havale/EFT', createdAt: '' };
+  for (const transactions of [[], [got]]) {
+    const d = data({ recurring: two, myPlan, transactions });
+    const r = salaryPlan(buildMonthPlan(d, '2030-05', today), myPlan['2030-05']);
+    assert.equal(r.manual, true);
+    assert.deepEqual(r.salaries.map((s) => [s.title, s.parts.map((x) => x.item.key), s.left]), [['A', ['rec-k'], 3000], ['B', ['inst-l'], 5500]]);
+    assert.deepEqual(r.uncovered.map((x) => x.item.key), ['card-c']);
+  }
+});
+
+test('kendi planım: kart tutarı ve günsüz borç plana, kalana ve sonraki aya yansır', () => {
+  const base = data({ recurring: two, installments: [loan(), usta] });
+  const rows = plannerRows(base, '2030-05', today);
+  assert.deepEqual(rows.map((r) => [r.item.key, rowAmount(r)]), [['card-c', 1000], ['inst-l', 500], ['rec-k', 2000], ['inst-u', 1500]]);
+  const saved = savePlan(base, '2030-05', rows, { 'card-c': 'rec-A', 'inst-u': 'rec-B' }, { c: 3000 }, today);
+  assert.deepEqual(saved.myPlan, { '2030-05': { salary: { 'card-c': 'rec-A', 'inst-u': 'rec-B' }, cards: { c: 3000 } } });
+  const d = { ...base, ...saved };
+  const before = buildMonthPlan(base, '2030-05', today);
+  const after = buildMonthPlan(d, '2030-05', today);
+  assert.equal(after.items.find((i) => i.key === 'card-c')?.amount, 3000);
+  assert.equal(after.free, before.free - 2000 - 1500);
+  const june = (x: PlanData) => buildMonthPlan(x, '2030-06', today).items.find((i) => i.key === 'card-c')!.full!;
+  assert.equal(june(base), 4000 * 1.04);
+  assert.equal(june(d), 2000 * 1.04);
+  // Yazılan tutar ödenince satır biter, kalan değişmez
+  const pay = { id: 'p', type: 'expense', amount: 3000, currency: 'TRY', category: 'Borç & Kredi', member: 'A', date: '2030-05-03', description: 'kart', paymentMethod: 'Havale/EFT', paidCardId: 'c', createdAt: '' };
+  const paid = buildMonthPlan({ ...d, transactions: [pay], creditCards: [card({ currentDebt: 2000, statementDebt: 2000 })] } as unknown as PlanData, '2030-05', today);
+  assert.equal(paid.items.find((i) => i.key === 'card-c')?.done, true);
+  assert.equal(paid.free, after.free);
+  // Seçim temizlenince ay plandan çıkar
+  assert.deepEqual(savePlan(d, '2030-05', plannerRows(d, '2030-05', today), {}, {}, today).myPlan, {});
+});
+
+test('kendi planım: asgariden az yazılamaz, tamamı yazılırsa tam ödeme sayılır', () => {
+  const base = data({ recurring: two });
+  const rows = plannerRows(base, '2030-05', today);
+  const card5 = rows.find((r) => r.card)!;
+  assert.deepEqual([rowAmount(card5, 200), rowAmount(card5, 9000), rowAmount(card5, 'full')], [1000, 5000, 5000]);
+  assert.deepEqual(savePlan(base, '2030-05', rows, { 'card-c': 'rec-A' }, { c: 9000 }, today), { fullCards: { '2030-05': ['c'] }, myPlan: { '2030-05': { salary: { 'card-c': 'rec-A' } } } });
+});
+
+test('otomatik doldur: bütün ödemeler yettiği ilk maaşa, sığmayan boş kalır', () => {
+  assert.deepEqual(autoPick([{ key: 'a', amount: 80 }, { key: 'b', amount: 50 }, { key: 'c', amount: 20 }, { key: 'd', amount: 90 }, { key: 'e', amount: 1, skip: true }], [{ id: '1', amount: 100 }, { id: '2', amount: 60 }]), { a: '1', b: '2', c: '1' });
+});
+
+test('günü belli olmayan borç: seçilen maaştan düşer, gerisi otomatik kalır; ödenince de maaşta görünür', () => {
+  const base = { recurring: two, installments: [loan(), usta] };
+  const myPlan = { '2030-05': { salary: { 'inst-u': 'rec-B' } } };
+  const r = salaryPlan(buildMonthPlan(data({ ...base, myPlan }), '2030-05', today), myPlan['2030-05']);
+  assert.equal(r.manual, false);
+  assert.deepEqual(r.salaries.map((s) => [s.parts.map((x) => x.item.key), s.left]), [[['card-c', 'inst-l', 'rec-k'], 1500], [['inst-u'], 4500]]);
+  // Maaş seçilmeden ödenirse sıradaki maaştan düşer; boşta kalan bir kez azalır
+  const tx = { id: 't', type: 'expense', amount: 1500, currency: 'TRY', category: 'Borç & Kredi', member: 'A', date: '2030-05-03', description: 'Usta', paymentMethod: 'Havale/EFT', installmentInfo: { current: 1, total: 1, installmentId: 'u' }, createdAt: '' };
+  const before = buildMonthPlan(data(base), '2030-05', today);
+  const paid = buildMonthPlan(data({ ...base, installments: [loan(), { ...usta, remainingInstallments: 0, paidInstallments: 1 }], transactions: [tx] }), '2030-05', today);
+  assert.equal(paid.free, before.free - 1500);
+  assert.equal(paid.otherPaid, 0);
+  assert.ok(salaryPlan(paid).salaries[0].parts.some((x) => x.item.key === 'inst-u' && x.item.done));
 });
