@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import { CountUp } from '../common/CountUp';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
@@ -296,7 +297,7 @@ const PriceSheet: React.FC<{
         onSubmit={(e) => {
           e.preventDefault();
           const items = Object.fromEntries(kinds.map((k) => [k, Number(raw[k])]).filter(([, v]) => Number(v) > 0));
-          if (Object.keys(items).length === 0) return alert('En az bir fiyat yazın.');
+          if (Object.keys(items).length === 0) return notify('En az bir fiyat yazın.');
           onSave(items);
         }}
         className="w-full max-w-sm max-h-full flex flex-col bg-white dark:bg-neutral-900 rounded-t-3xl sm:rounded-3xl shadow-2xl"
@@ -361,7 +362,7 @@ const AssetModal: React.FC<{
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!(value > 0)) return alert('Geçerli bir miktar girin.');
+          if (!(value > 0)) return notify('Geçerli bir miktar girin.');
           onSave({ id: asset?.id, kind, amount: value, member, note: note.trim() || undefined });
         }}
         className="w-full max-w-sm max-h-full overflow-y-auto bg-white dark:bg-neutral-900 rounded-3xl p-5 space-y-3 shadow-2xl"

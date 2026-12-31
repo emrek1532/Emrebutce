@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { EXPENSE_CATEGORIES } from '../../data/initialData';
@@ -165,7 +166,7 @@ export const StatementImportModal: React.FC<{ onClose: () => void; initialCardId
       }))
     );
     const cardMsg = canUpdateCard && updateCard ? applyCard() : '';
-    alert(`${added} harcama eklendi${chosen.length - added > 0 ? `, ${chosen.length - added} tanesi zaten vardı` : ''}.${cardMsg}`);
+    notify(`${added} harcama eklendi${chosen.length - added > 0 ? `, ${chosen.length - added} tanesi zaten vardı` : ''}.${cardMsg}`);
     onClose();
   };
 

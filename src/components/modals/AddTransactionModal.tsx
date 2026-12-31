@@ -1,3 +1,4 @@
+import { notify } from '../../utils/notice';
 import React, { useEffect, useRef, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Currency, PaymentMethod, Transaction, TransactionType } from '../../types/budget';
@@ -220,7 +221,7 @@ export const AddTransactionModal: React.FC<Props> = ({
     e.preventDefault();
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      alert('Lütfen geçerli bir tutar giriniz.');
+      notify('Lütfen geçerli bir tutar giriniz.');
       return;
     }
 

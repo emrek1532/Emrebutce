@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.9.1 — 31 Aralık 2026
+- Uyarılar artık tarayıcı kutusu yerine uygulamanın üstünde şerit olarak çıkar ve kendiliğinden kapanır
+- Sürüm numarasına dokununca sonuç ve "Güncelle" düğmesi bu şeritte görünür
+
 ## 2.9.0 — 31 Aralık 2026
 - Üstteki sürüm numarasına dokununca güncelleme denetlenir; yeni sürüm varsa sorup günceller
 - Plan: bütün maaşların ödemeleri açık gelir; taksitler sonraki maaşın kapalı kutusunda gizli kalmaz
