@@ -7,7 +7,7 @@ import { TransactionTable } from '../common/TransactionTable';
 import { PlanHome } from '../home/PlanHome';
 import { useActiveTab } from '../../utils/activeTab';
 import { APP_VERSION } from '../../version';
-import { applyUpdate, fetchLiveVersion } from '../../utils/appUpdate';
+import { VersionButton } from '../common/VersionButton';
 import { TxHeader } from '../common/TxHeader';
 import { AddTransactionModal } from '../modals/AddTransactionModal';
 import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen } from 'lucide-react';
@@ -71,10 +71,8 @@ export const MobileLayout: React.FC<Props> = ({
             <Wallet className="w-4 h-4" />
           </span>
           <span className="text-lg font-extrabold tracking-tight">Cebim</span>
-          <span className="text-xs text-neutral-500" title="Uygulama sürümü">
-            v{APP_VERSION}
-          </span>
         </button>
+        <VersionButton className="mr-auto min-w-11 h-11 px-2 text-xs text-neutral-500 text-left">v{APP_VERSION}</VersionButton>
         <button type="button" onClick={onOpenNotifications} className="relative w-11 h-11 -mr-2 flex items-center justify-center text-neutral-600 dark:text-neutral-300" title="Bildirimler">
           <Bell className="w-5 h-5" />
           {notifications.length > 0 && (
@@ -223,20 +221,9 @@ export const MobileLayout: React.FC<Props> = ({
                 </span>
               </button>
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                const live = await fetchLiveVersion();
-                if (live && live !== APP_VERSION) {
-                  if (confirm(`Yeni sürüm hazır: v${live}. Şimdi güncellensin mi?`)) applyUpdate();
-                } else if (live) {
-                  alert(`Güncelsin: v${APP_VERSION}`);
-                } else if (confirm('Sürüm kontrol edilemedi. Önbelleği temizleyip yeniden yüklensin mi?')) applyUpdate();
-              }}
-              className="w-full py-3 text-center text-[11px] text-neutral-400"
-            >
+            <VersionButton className="w-full py-3 text-center text-[11px] text-neutral-400">
               Cebim v{APP_VERSION} · <span className="text-sky-600 font-semibold">Güncellemeleri denetle</span>
-            </button>
+            </VersionButton>
           </div>
         </div>
       )}

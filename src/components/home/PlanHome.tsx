@@ -115,7 +115,7 @@ export const PlanHome: React.FC = () => {
   const [showDetail, setShowDetail] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  // Açılıp kapatılan maaş dönemleri; dokunulmadıysa sıradaki ödemenin dönemi açıktır
+  // Açılıp kapatılan maaş dönemleri; dokunulmadıysa ödenecek kalemi olan her dönem açıktır
   const [periodOpen, setPeriodOpen] = useState<Record<string, boolean>>({});
   const [showFlex, setShowFlex] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
@@ -327,21 +327,22 @@ export const PlanHome: React.FC = () => {
   };
   const done = plan.items.filter((i) => i.done);
   const periods = payPeriods(plan);
-  const dueIndex = periods.findIndex((p) => p.items.some((i) => !i.done));
   const short = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
   const signed = (v: number) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`;
   // Bir maaş ve ondan (sonraki maaşa kadar) çıkacak ödemeler
   const periodBlock = (p: PayPeriod, n: number) => {
-    const open = periodOpen[p.start] ?? n === Math.max(0, dueIndex);
+    const open = periodOpen[p.start] ?? p.items.some((i) => !i.done);
     const list = rows.filter((r) => p.items.some((i) => i.key === r.items[0].key));
     const paid = p.items.reduce((s, i) => s + (i.done ? i.amount : i.paid), 0);
+    const byKind = (['inst', 'card', 'rec'] as const).map((k) => ({ k, items: p.items.filter((i) => i.kind === k) })).filter((g) => g.items.length > 0);
+    const counts = byKind.map((g) => `${g.items.length} ${{ inst: 'taksit', card: 'kart', rec: 'düzenli gider' }[g.k]}`).join(' · ');
     const names = [...new Set(p.incomes.map((i) => i.title))].join(' + ');
     const waiting = p.incomes.some((i) => !i.received);
     const next = periods[n + 1];
     const sums: [string, number][] = [
       ...(n > 0 && p.carried !== 0 ? ([[p.carried < 0 ? 'Önceki dönemin açığı' : 'Önceki maaştan kalan', p.carried]] as [string, number][]) : []),
       ['Gelen para', p.income],
-      [paid > 0 ? `Ödemeler (${money(paid)} ödendi)` : 'Ödemeler', -p.due],
+      ...byKind.map((g): [string, number] => [{ inst: 'Taksitler', card: 'Kartlar', rec: 'Düzenli giderler' }[g.k], -rowSum(g.items)]),
       ...(p.living > 0 ? ([['Yaşam payı', -p.living]] as [string, number][]) : []),
       ...(p.extra > 0 ? ([['Diğer borç ve birikim', -p.extra]] as [string, number][]) : [])
     ];
@@ -354,6 +355,12 @@ export const PlanHome: React.FC = () => {
               {short(p.start)} – {short(p.end)}
               {p.income > 0 && ` · ${money(p.income)} ${waiting ? 'bekleniyor' : 'geldi'}`}
             </span>
+            {counts && (
+              <span className="block text-xs text-neutral-500 tabular-nums">
+                {counts}
+                {paid > 0 && ` · ${money(paid)} ödendi`}
+              </span>
+            )}
           </span>
           <span className="text-right">
             <span className="block text-xs text-neutral-500">{p.left < 0 ? 'eksik' : 'kalır'}</span>

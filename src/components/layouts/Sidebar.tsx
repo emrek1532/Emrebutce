@@ -4,7 +4,7 @@ import { ActiveTab } from '../../types/budget';
 import { TABS, useActiveTab } from '../../utils/activeTab';
 import { PalettePicker } from '../common/PalettePicker';
 import { APP_VERSION } from '../../version';
-import { applyUpdate, fetchLiveVersion } from '../../utils/appUpdate';
+import { VersionButton } from '../common/VersionButton';
 import { ArrowLeftRight, BarChart3, CreditCard, Home, Landmark, PiggyBank, ShieldCheck, Smartphone, Wallet, BookOpen } from 'lucide-react';
 
 const ICONS: Record<ActiveTab, React.ElementType> = {
@@ -71,20 +71,9 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
 
       <PalettePicker className="mt-4 justify-center" />
 
-      <button
-        type="button"
-        onClick={async () => {
-          const live = await fetchLiveVersion();
-          if (live && live !== APP_VERSION) {
-            if (confirm(`Yeni sürüm hazır: v${live}. Şimdi güncellensin mi?`)) applyUpdate();
-          } else if (live) alert(`Güncelsin: v${APP_VERSION}`);
-          else if (confirm('Sürüm kontrol edilemedi. Önbelleği temizleyip yeniden yüklensin mi?')) applyUpdate();
-        }}
-        className="mt-auto pt-3 text-center text-xs text-sky-100/80 hover:text-white"
-        title="Güncellemeleri denetle"
-      >
+      <VersionButton className="mt-auto pt-3 text-center text-xs text-sky-100/80 hover:text-white">
         <span className="hidden xl:inline">Cebim </span>v{APP_VERSION}
-      </button>
+      </VersionButton>
     </aside>
   );
 };
