@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import type { BankBalance, Transaction } from '../../types/budget';
 import type { MonthPlan } from '../../utils/monthPlan';
 import { currentBalance } from '../../utils/bankBalance';
-import { formatCurrency } from '../../utils/currencies';
 import { localToday } from '../../utils/quickEntry';
 import { ChevronDown, Wallet } from 'lucide-react';
 
-const money = (v: number) => `${Math.round(v) < 0 ? '−' : ''}${formatCurrency(Math.abs(Math.round(v)), 'TRY')}`;
-const plus = (v: number) => (Math.round(v) > 0 ? `+${money(v)}` : money(v));
+// Banka uygulamasındaki gibi hep kuruşuyla: 43.545,60 ₺
+const kurus = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (v: number) => `${v <= -0.005 ? '−' : ''}${kurus.format(Math.abs(v))}\u00A0₺`;
+const plus = (v: number) => (v >= 0.005 ? `+${money(v)}` : money(v));
 
 // Hesaptaki gerçek para ve bekleyen gelir/ödemelerden sonra ne kalacağı
 export const BalanceCard: React.FC<{
@@ -41,17 +42,21 @@ export const BalanceCard: React.FC<{
   const row = (label: string, v: number, bold = false) => (
     <div className={`flex justify-between gap-3 ${bold ? 'font-bold' : ''}`}>
       <dt className={bold ? '' : 'text-neutral-500'}>{label}</dt>
-      <dd className={bold && v <= -0.5 ? 'text-rose-600 dark:text-rose-400' : ''}>{money(v)}</dd>
+      <dd className={bold && v <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}>{money(v)}</dd>
     </div>
   );
+  const [lira, cents] = money(value).split(',');
   return (
     <section className={box} aria-label="Güncel bakiye">
       <div className="flex items-start justify-between gap-3">
         <span className="min-w-0">
           <h2 className="text-sm font-semibold text-neutral-500">Güncel bakiye</h2>
-          <span className={`block text-3xl font-bold tracking-tight tabular-nums ${value <= -0.5 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{money(value)}</span>
+          <span className={`block text-3xl font-bold tracking-tight tabular-nums ${value <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}`}>
+            {lira}
+            <span className="text-xl">,{cents}</span>
+          </span>
           <span className="block text-xs text-neutral-500 tabular-nums">
-            {Number(balance.date.slice(8))}.{balance.date.slice(5, 7)} günü {money(balance.amount)} yazdın{Math.abs(change) >= 0.5 ? ` · sonrası ${plus(change)}` : ''}
+            {Number(balance.date.slice(8))}.{balance.date.slice(5, 7)} günü {money(balance.amount)} yazdın{Math.abs(change) >= 0.005 ? ` · sonrası ${plus(change)}` : ''}
           </span>
         </span>
         <button type="button" onClick={onEdit} className="shrink-0 px-4 min-h-11 rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100 text-sm font-semibold">
@@ -60,7 +65,7 @@ export const BalanceCard: React.FC<{
       </div>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 w-full min-h-11 flex items-center gap-2 text-left text-sm border-t border-neutral-100 dark:border-neutral-800">
         <span className="flex-1 text-neutral-500">Bekleyenlerden sonra</span>
-        <b className={`tabular-nums ${after <= -0.5 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{money(after)}</b>
+        <b className={`tabular-nums ${after <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{money(after)}</b>
         <ChevronDown className={`w-4 h-4 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
