@@ -8,25 +8,36 @@ interface Props {
   onChange: (v: string) => void;
 }
 
+interface FieldProps extends Props {
+  unit?: string;
+  title?: string; // verilirse alanın üstünde küçük yazı (iki alan yan yana)
+  active?: boolean; // tuşların yazdığı alan
+  autoFocus?: boolean;
+  onFocus?: () => void;
+}
+
 // Büyük tutar alanı. Telefonda sistem klavyesini açmaz; altındaki AmountKeys ile yazılır.
-export const AmountField: React.FC<Props> = ({ value, onChange }) => {
+export const AmountField: React.FC<FieldProps> = ({ value, onChange, unit = '₺', title, active, autoFocus = true, onFocus }) => {
   const [touch] = useState(isTouch);
+  const long = unit.length > 1;
   return (
-    <label className="flex items-center gap-2 px-4 rounded-2xl bg-neutral-100 dark:bg-neutral-800 focus-within:ring-2 focus-within:ring-sky-500">
-      <span className="text-2xl font-bold text-neutral-500">₺</span>
+    <label className={`flex-1 min-w-0 flex flex-wrap items-center gap-x-2 rounded-2xl bg-neutral-100 dark:bg-neutral-800 focus-within:ring-2 focus-within:ring-sky-500 ${title ? 'px-3 pt-2' : 'px-4'} ${active ? 'ring-2 ring-sky-500' : ''}`}>
+      {title && <span className="w-full text-xs font-semibold text-neutral-600 dark:text-neutral-400">{title}</span>}
+      <span className={`font-bold text-neutral-500 ${title ? 'text-lg' : 'text-2xl'} ${long ? 'order-last' : ''}`}>{unit}</span>
       <input
-        aria-label="Tutar"
+        aria-label={title ?? 'Tutar'}
         type="text"
         inputMode={touch ? 'none' : 'decimal'}
         autoComplete="off"
-        autoFocus={!touch}
+        autoFocus={!touch && autoFocus}
+        onFocus={onFocus}
         placeholder="0"
         value={showAmount(value)}
         onChange={(e) => {
           const ev = e.nativeEvent as InputEvent;
           onChange(readAmount(e.target.value, ev.inputType === 'insertFromPaste' ? null : ev.data ?? ''));
         }}
-        className="w-full min-w-0 py-2.5 text-3xl font-extrabold tabular-nums bg-transparent focus:outline-none"
+        className={`flex-1 w-0 min-w-0 ${title ? 'py-1.5 text-2xl' : 'py-2.5 text-3xl'} font-extrabold tabular-nums bg-transparent focus:outline-none`}
       />
     </label>
   );

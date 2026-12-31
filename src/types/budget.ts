@@ -19,6 +19,8 @@ export interface Transaction {
   goalId?: string;
   // Ayrılan parayla altın/döviz alındı: varlık olarak sayılır, TL birikiminde ikinci kez sayılmaz
   turnedToAsset?: boolean;
+  // Bu parayla alınan altın/döviz ve eklendiği varlık (kayıt silinince varlıktan da düşer)
+  assetBuy?: AssetBuy;
   // Kart borcu ödemesinde borcu düşen kart (kayıt silinirse borç geri gelir)
   paidCardId?: string;
   // O ödemenin borçtan ve ekstre borcundan gerçekte düşürdüğü tutar (geri alınca aynısı döner)
@@ -167,6 +169,12 @@ export type AssetKind =
   | 'EUR'
   | 'GBP'
   | 'TRY';
+
+export interface AssetBuy {
+  assetId: string;
+  kind: AssetKind;
+  amount: number;
+}
 
 export interface AssetHolding {
   id: string;
