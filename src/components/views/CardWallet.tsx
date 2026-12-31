@@ -30,6 +30,8 @@ export const CardWallet: React.FC<{
         const left = availableLimitOf(card);
         const usage = card.limit > 0 ? Math.min(100, Math.max(0, ((card.limit - left) / card.limit) * 100)) : 0;
         const min = item && !item.done ? `${item.estimated ? '≈ ' : ''}${money(item.amount - item.paid)}` : '';
+        const label = item?.payFull ? 'tamamı' : 'asgari';
+        const Label = item?.payFull ? 'Tamamı' : 'Asgari';
         return (
           <button
             key={card.id}
@@ -45,7 +47,7 @@ export const CardWallet: React.FC<{
             </span>
             <span className="mt-0.5 flex justify-between gap-3 text-xs text-white/85 tabular-nums">
               <span className="truncate">{card.member}</span>
-              <span className="whitespace-nowrap">{isFront ? 'toplam borç' : min ? `asgari ${min} · ${dayText(item!.date)}` : item?.done ? 'asgari ödendi ✓' : 'bu ay ödeme yok'}</span>
+              <span className="whitespace-nowrap">{isFront ? 'toplam borç' : min ? `${label} ${min} · ${dayText(item!.date)}` : item?.done ? `${label} ödendi ✓` : 'bu ay ödeme yok'}</span>
             </span>
             {card.limit > 0 && (
               <span className="block mt-5 w-full">
@@ -57,8 +59,8 @@ export const CardWallet: React.FC<{
             )}
             <span className="mt-auto flex items-end justify-between gap-3">
               <span>
-                <span className="block text-xs text-white/85">{min ? `Asgari, son gün ${dayText(item!.date)}` : 'Bu ay'}</span>
-                <span className="block text-xl font-bold tracking-tight tabular-nums">{min || (item?.done ? 'Asgari ödendi ✓' : 'Ödeme yok')}</span>
+                <span className="block text-xs text-white/85">{min ? `${Label}, son gün ${dayText(item!.date)}` : 'Bu ay'}</span>
+                <span className="block text-xl font-bold tracking-tight tabular-nums">{min || (item?.done ? `${Label} ödendi ✓` : 'Ödeme yok')}</span>
               </span>
               <span className="px-5 h-10 flex items-center rounded-full bg-lime-300 text-sky-950 text-sm font-bold">{card.currentDebt > 0 ? 'Öde' : 'Ayrıntı'}</span>
             </span>

@@ -10,6 +10,7 @@ import { amountToRaw } from '../../utils/amountInput';
 import { AmountField, AmountKeys } from '../common/AmountPad';
 import { IconTile } from '../common/IconTile';
 import { CountUp } from '../common/CountUp';
+import { CardPayPlan } from './CardPayPlan';
 import { MoneyRing } from './MoneyRing';
 import { celebrate } from '../../utils/celebrate';
 import { monthLabel } from '../common/MonthSwitcher';
@@ -118,8 +119,8 @@ export const PlanHome: React.FC = () => {
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
   const data = useMemo(
-    () => ({ transactions, recurring, installments, creditCards, livingBudget: planSettings.livingBudget }),
-    [transactions, recurring, installments, creditCards, planSettings.livingBudget]
+    () => ({ transactions, recurring, installments, creditCards, livingBudget: planSettings.livingBudget, fullCards: planSettings.fullCards }),
+    [transactions, recurring, installments, creditCards, planSettings.livingBudget, planSettings.fullCards]
   );
   const months = useMemo(() => {
     const now = monthKeyOf(new Date());
@@ -149,14 +150,14 @@ export const PlanHome: React.FC = () => {
     const c = creditCards.find((x) => x.id === id);
     const item = plan.items.find((i) => i.key === `card-${id}`);
     if (!c) return;
-    const min = item && !item.done ? Math.max(0, item.amount - item.paid) : 0;
+    const min = item?.min ?? 0;
     const full = item?.full ?? c.currentDebt;
     setSheet({
       title: `${item?.title ?? `${c.bank} ${c.name}`} ödemesi`,
       hint: item?.estimated
         ? 'Bu ayın ekstresi henüz kesilmedi, tutarlar tahmindir. Bankadaki gerçek tutarı yaz.'
         : 'Bankadan ödediğin tutarı yaz; kartın borcu düşer.',
-      value: suggested ?? min,
+      value: suggested ?? (item && !item.done ? Math.max(0, item.amount - item.paid) : 0),
       options: [...(min > 0 ? [{ label: 'Asgari', value: Math.round(min * 100) / 100 }] : []), ...(full > min ? [{ label: 'Tamamı', value: full }] : [])],
       submit: 'Ödedim',
       onSubmit: (v) => {
@@ -232,7 +233,7 @@ export const PlanHome: React.FC = () => {
   const sub = (i: PlanItem) =>
     [
       i.note,
-      i.kind === 'card' ? (i.done ? 'asgari ödendi' : i.estimated ? 'tahmini asgari' : `asgari · ekstre ${money(i.full ?? 0)}`) : null,
+      i.kind === 'card' ? (i.payFull ? (i.done ? 'tamamı ödendi' : i.estimated ? 'tahmini, tamamı' : 'ekstrenin tamamı') : i.done ? 'asgari ödendi' : i.estimated ? 'tahmini asgari' : `asgari · ekstre ${money(i.full ?? 0)}`) : null,
       i.kind === 'rec' && !i.done ? 'kendiliğinden işlenir' : null
     ]
       .filter(Boolean)
@@ -501,7 +502,7 @@ export const PlanHome: React.FC = () => {
             <div className="h-full rounded-full bg-sky-600 transition-[width] duration-700" style={{ width: `${donePct}%` }} />
           </div>
         )}
-        {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: kartlarda yalnızca asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
+        {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: tamamını seçmediğin kartlarda asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
         <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{visible.map(payLine)}</ul>
         {rows.length > 4 && (
           <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
@@ -527,6 +528,10 @@ export const PlanHome: React.FC = () => {
           </>
         )}
       </section>
+
+      {plan.month >= monthKeyOf(new Date()) && (
+        <CardPayPlan data={data} month={month} onChange={(fullCards) => setPlanSettings({ ...planSettings, fullCards })} />
+      )}
 
       {flex.length > 0 && payable && (
         <section className={`${cardBox} order-5`}>

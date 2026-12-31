@@ -17,6 +17,7 @@ export interface PlanData {
   installments: InstallmentDebt[];
   creditCards: CreditCardAccount[];
   livingBudget: number;
+  fullCards?: Record<string, string[]>; // ay → tamamı ödenecek kartlar (yoksa asgari)
 }
 
 export interface PlanIncome {
@@ -38,7 +39,9 @@ export interface PlanItem {
   paid: number;
   done: boolean;
   estimated?: boolean; // ekstresi henüz kesilmemiş kart: tahmini asgari
-  full?: number; // kartta ekstrenin tamamı
+  full?: number; // kartta ekstrenin ödenmemiş tamamı
+  min?: number; // kartta kalan asgari
+  payFull?: boolean; // bu ay kartın tamamı ödenecek diye seçildi
   note?: string;
 }
 
@@ -144,10 +147,11 @@ function installmentItem(i: InstallmentDebt, month: string, today: Date, txs: Tr
   };
 }
 
-// Kartın verilen ayda son ödeme günü gelen ekstresi (yalnızca asgari ödenirse nasıl gideceği tahmin edilir)
-function cardItem(c: CreditCardAccount, month: string, today: Date, txs: Transaction[]): PlanItem | null {
+// Kartın verilen ayda son ödeme günü gelen ekstresi (tamamı seçilmeyen aylarda asgari ödendiği varsayılır)
+function cardItem(c: CreditCardAccount, month: string, today: Date, txs: Transaction[], fullCards: PlanData['fullCards']): PlanItem | null {
   const cutKeyFor = (m: string) => (c.dueDay > c.statementDay ? m : shiftMonthKey(m, -1));
   const dueMonthOf = (k: string) => (c.dueDay > c.statementDay ? k : shiftMonthKey(k, 1));
+  const isFull = (m: string) => !!fullCards?.[m]?.includes(c.id);
   const paid = sum(txs.filter((t) => t.paidCardId === c.id && budgetMonthOf(t) === month), tl);
   const base = { key: `card-${c.id}`, kind: 'card' as const, refId: c.id, title: cardLabel(c), date: dayInMonth(month, c.dueDay), paid };
   const last = c.statementKey ?? lastStatementKey(c, today);
@@ -157,24 +161,28 @@ function cardItem(c: CreditCardAccount, month: string, today: Date, txs: Transac
     const min = minimumPaymentOf(c);
     if (paid === 0 && statementDebtOf(c) <= 0) return null;
     // Asgarisi zaten ödenmiş (ya da dönemi kapanmış) ve bu ay ödeme yoksa listede yer tutmasın
-    if (min === 0 && paid === 0) return null;
-    return { ...base, amount: round(paid + min), done: min === 0, full: statementDebtOf(c) };
+    const payFull = isFull(month);
+    if (min === 0 && paid === 0 && !payFull) return null;
+    const full = Math.max(0, statementDebtOf(c));
+    const pay = payFull ? full : min;
+    return { ...base, amount: round(paid + pay), done: pay === 0, full, min, payFull };
   }
   // Gelecek ekstreler: borç + o ay gelecek taksitler + kalan borcun yaklaşık faizi
   const todayKey = `${monthKeyOf(today)}-${String(today.getDate()).padStart(2, '0')}`;
   const stillDue = dayInMonth(dueMonthOf(last), c.dueDay) >= todayKey;
-  let pay = stillDue ? minimumPaymentOf(c) : 0;
+  const lastDue = dueMonthOf(last);
+  let pay = isFull(lastDue) && lastDue >= monthKeyOf(today) ? Math.max(0, statementDebtOf(c)) : stillDue ? minimumPaymentOf(c) : 0;
   let carried = Math.max(0, statementDebtOf(c) - pay);
   let debt = Math.max(0, c.currentDebt - pay);
   let statement = debt;
   for (let k = shiftMonthKey(last, 1); k <= target; k = shiftMonthKey(k, 1)) {
     const extra = (c.installmentSchedule ?? []).filter((s) => s.month === k).reduce((s, x) => s + x.amount, 0);
     statement = debt + extra + carried * ASSUMED_CARD_RATE;
-    pay = statement * minimumRateOf(c);
+    pay = isFull(dueMonthOf(k)) ? statement : statement * minimumRateOf(c);
     carried = debt = statement - pay;
   }
   if (statement < 1 && paid === 0) return null;
-  return { ...base, amount: round(paid + pay), done: false, estimated: true, full: round(statement) };
+  return { ...base, amount: round(paid + pay), done: false, estimated: true, full: round(statement), min: round(statement * minimumRateOf(c)), payFull: isFull(month) };
 }
 
 function recurringItemOf(r: RecurringItem, month: string, today: Date, txs: Transaction[]): PlanItem | null {
@@ -213,7 +221,7 @@ export function buildMonthPlan(data: PlanData, month: string, today = new Date()
   const items = [
     ...data.recurring.filter((r) => r.type === 'expense' && r.paymentMethod !== 'Kredi Kartı').map((r) => recurringItemOf(r, month, today, txs)),
     ...data.installments.filter((i) => !isFlexible(i)).map((i) => installmentItem(i, month, today, txs)),
-    ...data.creditCards.map((c) => cardItem(c, month, today, txs))
+    ...data.creditCards.map((c) => cardItem(c, month, today, txs, data.fullCards))
   ]
     .filter((x): x is PlanItem => !!x)
     .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
@@ -273,6 +281,53 @@ export interface Advice {
 const floor500 = (n: number) => Math.max(0, Math.floor(n / 500) * 500);
 const money = (n: number) => formatCurrency(Math.round(n), 'TRY');
 
+// Asgari yerine ekstrenin tamamı ödenirse ne kadar daha gider
+const extraOf = (i: PlanItem) => round((i.full ?? 0) - (i.min ?? 0));
+// Tamamını önermek için boşta kalan, gereken ek paranın en az bu katı olmalı (pay kalsın diye)
+const FULL_MARGIN = 1.5;
+
+export interface CardOption {
+  ids: string[]; // tamamı ödenecek kartlar; diğerleri asgari
+  pay: number; // bu ay kartlara daha ödenecek toplam
+  free: number; // bu seçimle ay sonunda kalan
+  interest: number; // asgari ödenen kartlarda kalan borca yaklaşık aylık faiz
+  shortage: MonthPlan['shortage'];
+}
+
+// Seçim yapılınca ayın kartları: daha önce tamamı ödenip biten kart listede kalır, geçmiş aylar atılır
+export function chooseFullCards(data: Pick<PlanData, 'fullCards'>, month: string, open: string[], ids: string[], today = new Date()): Record<string, string[]> {
+  const now = monthKeyOf(today);
+  const kept = (data.fullCards?.[month] ?? []).filter((id) => !open.includes(id));
+  const rest = Object.entries(data.fullCards ?? {}).filter(([m]) => m >= now && m !== month);
+  return Object.fromEntries([...rest, [month, [...kept, ...ids]]]);
+}
+
+// Kartları ödeme seçenekleri: hepsi asgari, en az ek para isteyen 1, 2, … kart tam. Son ek: kullanıcının kendi seçimi
+export function cardOptions(data: PlanData, month: string, today = new Date()) {
+  const all = data.creditCards.map((c) => c.id);
+  const cards = buildMonthPlan({ ...data, fullCards: { ...data.fullCards, [month]: all } }, month, today)
+    .items.filter((i) => i.kind === 'card' && !i.done && extraOf(i) >= 1)
+    .sort((a, b) => extraOf(a) - extraOf(b));
+  const open = cards.map((i) => i.refId);
+  const optionOf = (ids: string[]): CardOption => {
+    const p = buildMonthPlan({ ...data, fullCards: chooseFullCards(data, month, open, ids, today) }, month, today);
+    return {
+      ids,
+      pay: sum(p.items, (i) => (i.kind === 'card' ? i.amount - i.paid : 0)),
+      free: p.free,
+      interest: sum(cards, (i) => (ids.includes(i.refId) ? 0 : extraOf(i) * ASSUMED_CARD_RATE)),
+      shortage: p.shortage
+    };
+  };
+  const options = [...open.keys(), open.length].map((n) => optionOf(open.slice(0, n)));
+  const selected = optionOf(open.filter((id) => data.fullCards?.[month]?.includes(id)));
+  // Yaşam bütçesi bilinmeden öneri yapılmaz. Ay içinde yeni bir açık yaratan seçenek önerilmez.
+  const base = options[0];
+  const fits = (o: CardOption) => base.free >= (base.free - o.free) * FULL_MARGIN && (o.shortage?.amount ?? 0) <= (base.shortage?.amount ?? 0);
+  const recommended = data.livingBudget ? [...options].reverse().find((o) => o === base || fits(o)) : undefined;
+  return { cards, options, selected, recommended };
+}
+
 // Kurallar: önce açık kapatılır, sonra küçük borçlar, sonra kart borcu ve birikim
 export function buildAdvice(data: PlanData, plan: MonthPlan, today = new Date()): Advice[] {
   const out: Advice[] = [];
@@ -305,11 +360,15 @@ export function buildAdvice(data: PlanData, plan: MonthPlan, today = new Date())
     });
   }
 
-  const cardItems = plan.items.filter((i) => i.kind === 'card' && !i.done);
-  for (const i of cardItems) {
-    const extra = (i.full ?? 0) - i.amount;
-    if (data.livingBudget && extra > 0 && plan.free >= extra * 1.5 && !i.estimated)
-      out.push({ id: `full-${i.refId}`, tone: 'good', title: `${i.title}: tamamını ödeyebilirsin`, text: `${money(i.full!)} ödersen bu karta faiz işlemez; sonrasında ${money(plan.free - extra)} kalır.`, action: { kind: 'payCard', id: i.refId, amount: i.full! } });
+  const cardItems = plan.items.filter((i) => i.kind === 'card' && !i.done && !i.payFull);
+  // Birden çok kart önerilirse aynı para iki kez sayılmaz
+  let room = plan.free;
+  for (const i of [...cardItems].sort((a, b) => extraOf(a) - extraOf(b))) {
+    const extra = extraOf(i);
+    if (data.livingBudget && extra > 0 && room >= extra * FULL_MARGIN && !i.estimated) {
+      room = round(room - extra);
+      out.push({ id: `full-${i.refId}`, tone: 'good', title: `${i.title}: tamamını ödeyebilirsin`, text: `${money(i.full!)} ödersen bu karta faiz işlemez; sonrasında ${money(room)} kalır.`, action: { kind: 'payCard', id: i.refId, amount: i.full! } });
+    }
   }
   const minimums = cardItems.filter((i) => !out.some((o) => o.id === `full-${i.refId}`));
   if (minimums.length)
@@ -332,7 +391,7 @@ export function buildAdvice(data: PlanData, plan: MonthPlan, today = new Date())
       left -= d.monthlyAmount;
       out.push({ id: `flex-${d.id}`, tone: 'good', title: `${d.title} borcunu kapatabilirsin`, text: `${later}${money(d.monthlyAmount)} ödeyebilirsin; geriye ${money(left)} kalır.`, action: { kind: 'payFlexible', id: d.id } });
     }
-    const target = cards.filter((c) => c.currentDebt > 0 && statementDebtOf(c) > 0).sort((a, b) => a.currentDebt - b.currentDebt)[0];
+    const target = cards.filter((c) => c.currentDebt > 0 && statementDebtOf(c) > 0 && !data.fullCards?.[plan.month]?.includes(c.id)).sort((a, b) => a.currentDebt - b.currentDebt)[0];
     const toCard = target ? Math.min(floor500(left * 0.75), target.currentDebt) : 0;
     const toSave = plan.saved > 0 ? 0 : floor500(left - toCard);
     if (target && toCard >= 500)
@@ -343,7 +402,7 @@ export function buildAdvice(data: PlanData, plan: MonthPlan, today = new Date())
   return out;
 }
 
-// Önümüzdeki aylar (kartlarda yalnızca asgari ödendiği varsayılır)
+// Önümüzdeki aylar (tamamı seçilmeyen kartlarda asgari ödendiği varsayılır)
 export function forecast(data: PlanData, from: string, count: number, today = new Date()): MonthPlan[] {
   return Array.from({ length: count }, (_, i) => buildMonthPlan(data, shiftMonthKey(from, i), today));
 }

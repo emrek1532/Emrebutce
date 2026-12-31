@@ -1291,7 +1291,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const payCardDebt = (cardId: string, amount: number, recordAsExpense: boolean, month?: string) => {
     const card = creditCards.find((c) => c.id === cardId);
     if (!card || !(amount > 0)) return;
-    const target = month ?? payMonthFor({ transactions, recurring, installments, creditCards }, `card-${cardId}`);
+    const target = month ?? payMonthFor({ transactions, recurring, installments, creditCards, fullCards: planSettings.fullCards }, `card-${cardId}`);
     setCreditCards((prev) => prev.map((c) => (c.id === cardId ? payCard(c, amount).card : c)));
     if (recordAsExpense) {
       const today = new Date();
@@ -1520,7 +1520,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const installmentMonth = (id: string): string => {
     const inst = installments.find((i) => i.id === id);
     const starts = !inst || inst.schedule || inst.flexible ? '' : inst.startDate.slice(0, 7);
-    const month = payMonthFor({ transactions, recurring, installments, creditCards }, `inst-${id}`);
+    const month = payMonthFor({ transactions, recurring, installments, creditCards, fullCards: planSettings.fullCards }, `inst-${id}`);
     return starts > month ? starts : month;
   };
 
