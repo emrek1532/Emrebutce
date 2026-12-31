@@ -9,14 +9,14 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 // Kartları nasıl ödeyeyim: hepsi asgari mi, bir iki kart tam mı? Seçim yalnızca planı değiştirir, ödeme yapmaz.
 export const CardPayPlan: React.FC<{ data: PlanData; month: string; onChange: (fullCards: Record<string, string[]>) => void }> = ({ data, month, onChange }) => {
   const [custom, setCustom] = useState(false);
-  const { cards, options, selected, recommended } = useMemo(() => cardOptions(data, month), [data, month]);
+  const { cards, options, selected, recommended, custom: written } = useMemo(() => cardOptions(data, month), [data, month]);
   if (cards.length === 0) return null;
 
   const choose = (ids: string[]) => onChange(chooseFullCards(data, month, cards.map((c) => c.refId), ids));
   const names = (ids: string[]) => cards.filter((c) => ids.includes(c.refId)).map((c) => c.title).join(', ');
   // Çok kart varsa liste uzamasın: asgari, 1 kart, 2 kart, önerilen ve hepsi
   const shown = options.filter((o, n) => n <= 2 || n === options.length - 1 || o === recommended);
-  const isCustom = !shown.some((o) => same(o.ids, selected.ids));
+  const isCustom = written || !shown.some((o) => same(o.ids, selected.ids));
   const titleOf = (o: CardOption) => {
     if (o.ids.length === 0) return cards.length === 1 ? 'Asgari öde' : 'Hepsine asgari';
     if (o.ids.length === cards.length) return cards.length === 1 ? 'Tamamını öde' : 'Hepsini tam öde';
@@ -60,7 +60,7 @@ export const CardPayPlan: React.FC<{ data: PlanData; month: string; onChange: (f
         Seçince plan ona göre değişir.{!data.livingBudget && ' Öneri için yaşam bütçeni yaz.'}
       </p>
       <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
-        {shown.map((o) => row(o, titleOf(o), same(o.ids, selected.ids)))}
+        {shown.map((o) => row(o, titleOf(o), !written && same(o.ids, selected.ids)))}
         {isCustom && row(selected, 'Kendi seçimin', true)}
       </ul>
       {cards.length > 1 && (

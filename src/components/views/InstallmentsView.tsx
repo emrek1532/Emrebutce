@@ -96,7 +96,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   const usedPct = totalCardLimit > 0 ? Math.round(((totalCardLimit - totalAvailable) / totalCardLimit) * 100) : 0;
   // Kart satırındaki asgari/son gün Plan ekranıyla aynı hesaptan gelir
   const planMonth = defaultPlanMonth();
-  const planItems = buildMonthPlan({ transactions, recurring, installments, creditCards, livingBudget: 0, fullCards: planSettings.fullCards }, planMonth).items;
+  const planItems = buildMonthPlan({ transactions, recurring, installments, creditCards, livingBudget: 0, fullCards: planSettings.fullCards, myPlan: planSettings.myPlan }, planMonth).items;
 
   // Planlanan ayda henüz ödenmemiş taksit ve düzenli giderler
   const left = (kind: 'inst' | 'rec') => planItems.filter((i) => i.kind === kind && !i.done).reduce((sum, i) => sum + i.amount, 0);

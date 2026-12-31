@@ -30,8 +30,8 @@ export const CardWallet: React.FC<{
         const left = availableLimitOf(card);
         const usage = card.limit > 0 ? Math.min(100, Math.max(0, ((card.limit - left) / card.limit) * 100)) : 0;
         const min = item && !item.done ? `${item.estimated ? '≈ ' : ''}${money(item.amount - item.paid)}` : '';
-        const label = item?.payFull ? 'tamamı' : 'asgari';
-        const Label = item?.payFull ? 'Tamamı' : 'Asgari';
+        const label = item?.payFull ? 'tamamı' : item?.custom ? 'planın' : 'asgari';
+        const Label = item?.payFull ? 'Tamamı' : item?.custom ? 'Planın' : 'Asgari';
         return (
           <button
             key={card.id}
