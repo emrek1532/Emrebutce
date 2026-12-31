@@ -144,6 +144,11 @@ export const GuideView: React.FC = () => (
       <Row what="Maaş" where="Düzenli gelir olarak bir kez ekle" effect="Her ay günü gelince gelir olarak işlenir. Ay sonunda yatan maaş istersen sonraki aya sayılır." />
       <Row what="Ayın son iki gününde girilen kayıt" where="+ düğmesi" effect="Plan artık sonraki ayı gösterdiği için kayıt da sonraki ayın bütçesine yazılır. Formdaki “Hangi ayın bütçesi?” satırından bu aya çevirebilirsin." />
       <Row
+        what="Bankadan nakit çektim"
+        where="Plan → Güncel bakiye → Nakit çektim (gider olarak GİRME)"
+        effect="Para Bankada'dan Cebimde'ye geçer, güncel bakiyen değişmez. Nakit harcamayı + → Harcama → Nakit ile girince Cebimde azalır. Tutmazsa Cebimde kutusuna dokunup yanındaki parayı yaz. Kutu ortaktır: bütçeyi paylaştığın kişinin nakit harcaması da buradan düşer."
+      />
+      <Row
         what="Euro, dolar ya da altın aldım"
         where="+ → Birikim → ne aldığını seç → miktar ve ödediğin TL (ör. 200 € · 11.000 ₺)"
         effect="Ödediğin TL Kalan Bakiye'den düşer, aldığın Birikim'deki varlıklarına eklenir; tek kayıt yeter. Kaydı düzeltir ya da silersen ikisi birden düzelir. Eskiden elinde olan ya da hediye geleni “Zaten vardı / hediye” ile gir; bütçenden düşmez."
