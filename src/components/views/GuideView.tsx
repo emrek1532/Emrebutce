@@ -144,9 +144,14 @@ export const GuideView: React.FC = () => (
       <Row what="Maaş" where="Düzenli gelir olarak bir kez ekle" effect="Her ay günü gelince gelir olarak işlenir. Ay sonunda yatan maaş istersen sonraki aya sayılır." />
       <Row what="Ayın son iki gününde girilen kayıt" where="+ düğmesi" effect="Plan artık sonraki ayı gösterdiği için kayıt da sonraki ayın bütçesine yazılır. Formdaki “Hangi ayın bütçesi?” satırından bu aya çevirebilirsin." />
       <Row
+        what="Euro, dolar ya da altın aldım"
+        where="+ → Birikim → ne aldığını seç → miktar ve ödediğin TL (ör. 200 € · 11.000 ₺)"
+        effect="Ödediğin TL Kalan Bakiye'den düşer, aldığın Birikim'deki varlıklarına eklenir; tek kayıt yeter. Kaydı düzeltir ya da silersen ikisi birden düzelir. Eskiden elinde olan ya da hediye geleni “Zaten vardı / hediye” ile gir; bütçenden düşmez."
+      />
+      <Row
         what="Birikime para ayırdım"
-        where="Plan → Birikim → Ayır ya da + → Birikim (istersen hedef seç)"
-        effect="Kalan Bakiye'den düşer, Birikim sekmesinde “Ayırdığım para”ya eklenir (hedef seçtiysen hedefin dolar). Oradan silebilirsin. Parayla altın/döviz aldıysan “Bununla altın/döviz aldım”a dokunup aldığını yaz; iki kez sayılmaz."
+        where="Plan → Birikim → Ayır ya da + → Birikim → TL ayır (istersen hedef seç)"
+        effect="Kalan Bakiye'den düşer, Birikim sekmesinde “Ayırdığım para”ya eklenir (hedef seçtiysen hedefin dolar). Oradan silebilirsin. Daha önce ayırdığın bu parayla altın/döviz aldıysan “Bununla altın/döviz aldım”a dokunup aldığını yaz; iki kez sayılmaz."
       />
       <Row what="Banka SMS'i" where="SMS'i paylaş → Cebim (ya da + → 'Banka SMS'inden doldur')" effect="Tutar, işyeri ve kart otomatik dolar; kontrol edip kaydet." />
     </Section>

@@ -8,6 +8,8 @@ import { parseBankSms } from '../../utils/smsParser';
 import { guessExpenseCategory } from '../../utils/voiceTransaction';
 import { categoriesByUse, lastMember, localToday, rememberMember } from '../../utils/quickEntry';
 import { AmountField, AmountKeys } from '../common/AmountPad';
+import { AssetBuyForm } from '../common/AssetBuyForm';
+import { useActiveTab } from '../../utils/activeTab';
 import { PayPicker } from '../common/PayPicker';
 import { entryMonth } from '../../utils/monthPlan';
 import { monthLabel } from '../common/MonthSwitcher';
@@ -41,7 +43,10 @@ export const AddTransactionModal: React.FC<Props> = ({
   const { addTransaction, updateTransaction, familyMembers, savingsGoals, creditCards, transactions, setSelectedMonth, currency: activeCurrency } = useBudget();
   // Yeni işlem kısa formla açılır; "Detay" tüm alanları gösterir
   const [details, setDetails] = useState(false);
+  // Altın/döviz alışı düzenlenirken de miktar ve ödenen TL birlikte sorulur
+  const buyEdit = editTransaction?.type === 'saving' && editTransaction.assetBuy && editTransaction.turnedToAsset ? editTransaction : null;
   const quick = !details && !editTransaction;
+  const [activeTab] = useActiveTab();
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
   const [smsText, setSmsText] = useState('');
@@ -78,7 +83,8 @@ export const AddTransactionModal: React.FC<Props> = ({
   // Pencere her açıldığında alanları düzenlenen işleme (ya da boş forma) göre doldur
   useEffect(() => {
     if (!isOpen) return;
-    const t = editTransaction?.type || 'expense';
+    // Birikim sekmesindeyken + doğrudan birikimle açılır
+    const t = editTransaction?.type || (activeTab === 'goals' && !startWithVoice && !prefill ? 'saving' : 'expense');
     setType(t);
     setAmount(editTransaction ? String(editTransaction.amount) : '');
     setCurrency(editTransaction?.currency || activeCurrency);
@@ -287,13 +293,13 @@ export const AddTransactionModal: React.FC<Props> = ({
         <div className="flex items-center gap-2 px-4 pt-3 pb-2">
           {quick ? (
             <div className="flex-1 flex gap-1" role="group" aria-label="Tür">
-              {([['expense', 'Harcama'], ['income', 'Gelir']] as const).map(([t, label]) => (
+              {([['expense', 'Harcama'], ['income', 'Gelir'], ['saving', 'Birikim']] as const).map(([t, label]) => (
                 <button
                   key={t}
                   type="button"
                   aria-pressed={type === t}
                   onClick={() => selectType(t)}
-                  className={`h-10 px-4 rounded-full font-bold ${type === t ? 'bg-sky-900 text-white' : 'text-neutral-600 dark:text-neutral-400'}`}
+                  className={`h-10 px-3 rounded-full font-bold ${type === t ? 'bg-sky-900 text-white' : 'text-neutral-600 dark:text-neutral-400'}`}
                 >
                   {label}
                 </button>
@@ -321,7 +327,22 @@ export const AddTransactionModal: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Form Body */}
+        {buyEdit || (quick && type === 'saving') ? (
+          <AssetBuyForm
+            key={buyEdit?.id ?? 'new'}
+            edit={buyEdit}
+            date={date}
+            setDate={setDate}
+            member={member}
+            setMember={setMember}
+            budgetMonth={budgetKey !== dateMonth ? budgetKey : undefined}
+            monthPicker={monthPicker}
+            onSaved={() => {
+              if (!buyEdit) setSelectedMonth(budgetKey);
+              onClose();
+            }}
+          />
+        ) : (
         <form onSubmit={handleSubmit} className={`px-4 pt-1 pb-3 overflow-y-auto ${quick ? 'space-y-2.5' : 'space-y-4'}`}>
           {quick ? (
           <>
@@ -353,6 +374,15 @@ export const AddTransactionModal: React.FC<Props> = ({
                 </button>
               ))}
             </div>
+            <input
+              type="text"
+              aria-label="Açıklama"
+              placeholder="Not: ne için? (isteğe bağlı)"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              onBlur={(e) => !categoryTouched && suggestCategory(e.target.value, type)}
+              className={`${pill} w-full px-4 text-sm font-normal`}
+            />
             <div className="flex items-center gap-1.5 text-sm">
               <input type="date" aria-label="Tarih" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${pill} flex-1`} />
               {type === 'expense' && paymentMethod === 'Kredi Kartı' ? (
@@ -396,7 +426,7 @@ export const AddTransactionModal: React.FC<Props> = ({
                     value={smsText}
                     onChange={(e) => setSmsText(e.target.value)}
                     placeholder="Bankadan gelen harcama SMS'ini buraya yapıştırın"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800"
+                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800"
                   />
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setSmsOpen(false)} className="flex-1 py-2 text-xs font-semibold rounded-lg border border-neutral-300 dark:border-neutral-700">
@@ -474,7 +504,7 @@ export const AddTransactionModal: React.FC<Props> = ({
               <select
                 value={goalId}
                 onChange={(e) => setGoalId(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="">Genel birikim (hedefe bağlı değil)</option>
                 {savingsGoals.map((g) => (
@@ -509,7 +539,7 @@ export const AddTransactionModal: React.FC<Props> = ({
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as Currency)}
-                className="w-full px-3 py-2 text-xs font-semibold rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="TRY">₺ TRY</option>
                 <option value="USD">$ USD</option>
@@ -532,7 +562,7 @@ export const AddTransactionModal: React.FC<Props> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={(e) => !categoryTouched && !editTransaction && suggestCategory(e.target.value, type)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
           </div>
 
@@ -548,7 +578,7 @@ export const AddTransactionModal: React.FC<Props> = ({
                   setCategory(e.target.value);
                   setCategoryTouched(true);
                 }}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {currentCategoryList.map((cat) => (
                   <option key={cat} value={cat}>
@@ -565,7 +595,7 @@ export const AddTransactionModal: React.FC<Props> = ({
               <select
                 value={member}
                 onChange={(e) => setMember(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {familyMembers.map((m) => (
                   <option key={m.id} value={m.name}>
@@ -587,7 +617,7 @@ export const AddTransactionModal: React.FC<Props> = ({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
 
@@ -649,6 +679,7 @@ export const AddTransactionModal: React.FC<Props> = ({
           </>
           )}
         </form>
+        )}
       </div>
     </div>
   );

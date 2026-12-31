@@ -27,6 +27,7 @@ import {
   decryptData,
   deriveWriteToken
 } from '../utils/crypto';
+import { buyOf, moveAssetBuy } from '../utils/assetBuy';
 import { mergeVault } from '../utils/vaultMerge';
 import { convertCurrency, formatCurrency, refreshRates } from '../utils/currencies';
 import {
@@ -1276,7 +1277,16 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
     setTransactions((prev) => [newTx, ...prev]);
     applyGoalSaving(newTx, 1);
+    applyAssetBuy(undefined, newTx);
     applyCardDebt(newTx, 1);
+  };
+
+  // Birikim kaydıyla alınan altın/döviz varlıklara eklenir, kayıt değişince/silinince düzeltilir
+  const applyAssetBuy = (before: Transaction | undefined, after: Transaction | undefined) => {
+    const [b, a] = [buyOf(before), buyOf(after)];
+    if (!b && !a) return;
+    if (b && a && b.assetId === a.assetId && b.kind === a.kind && b.amount === a.amount) return;
+    setAssets((prev) => moveAssetBuy(prev, b, a, new Date().toISOString()));
   };
 
   // Karta bağlı harcama kartın borcunu artırır/azaltır
@@ -1330,6 +1340,9 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newAmount = convertCurrency(next.amount, next.currency, 'TRY');
     const paidCard = creditCards.find((c) => c.id === newPaid);
     if (payChanged) next = { ...next, paidCardId: newPaid, paidParts: paidCard ? payCard(repay(paidCard), newAmount).parts : undefined };
+    // Birikim olmaktan çıkan ya da "geri al" denen alışın varlık bağı kopar
+    if (next.assetBuy && !buyOf(next)) next = { ...next, assetBuy: undefined, turnedToAsset: undefined };
+    applyAssetBuy(old, next);
     setTransactions((prev) => prev.map((t) => (t.id === next.id ? next : t)));
     setCreditCards((prev) => {
       const list = prev.map((c) => {
@@ -1351,6 +1364,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const tx = transactions.find((t) => t.id === id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
     applyGoalSaving(tx, -1);
+    applyAssetBuy(tx, undefined);
     applyCardDebt(tx, -1);
     // Kart borcu ödemesi silinirse borç geri gelir
     if (tx && paidCardOf(tx)) setCreditCards((prev) => prev.map((c) => (c.id === tx.paidCardId ? undoCardPayment(c, tx) : c)));
