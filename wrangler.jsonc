@@ -5,6 +5,8 @@
   "main": "worker/index.ts",
   // Cloudflare Workers AI (günlük ücretsiz kota)
   "ai": { "binding": "AI" },
+  // PR önizlemeleri (wrangler preview) bağlantıları yukarıdan almaz, burada ayrıca ister
+  "previews": { "ai": { "binding": "AI" } },
   // Vite çıktısı (dist) statik olarak sunulur; SPA rotaları index.html'e düşer.
   "assets": {
     "directory": "./dist",
