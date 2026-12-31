@@ -52,20 +52,22 @@ export const BalanceCard: React.FC<{
   const [lira, cents] = money(value).split(',');
   return (
     <section className={box} aria-label="Güncel bakiye">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <span className="min-w-0">
           <h2 className="text-sm font-semibold text-neutral-500">Güncel bakiye</h2>
           <span className={`block text-3xl font-bold tracking-tight tabular-nums ${value <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}`}>
             {lira}
             <span className="text-xl">,{cents}</span>
           </span>
-          <span className="block text-xs text-neutral-500 tabular-nums">
-            {Number(balance.date.slice(8))}.{balance.date.slice(5, 7)} günü {money(balance.amount)} yazdın{Math.abs(change) >= 0.005 ? ` · sonrası ${plus(change)}` : ''}
-          </span>
         </span>
-        <button type="button" onClick={onEdit} className="shrink-0 px-4 min-h-11 rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100 text-sm font-semibold">
+        <span className="shrink-0 flex gap-1.5">
+        <button type="button" onClick={onWithdraw} className="px-3.5 min-h-11 rounded-full bg-neutral-100 dark:bg-neutral-800 text-sm font-semibold">
+          Nakit çektim
+        </button>
+        <button type="button" onClick={onEdit} className="px-3.5 min-h-11 rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-100 text-sm font-semibold">
           Düzelt
         </button>
+        </span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button type="button" onClick={cash ? onEditCash : onWithdraw} aria-label={`Cebimdeki nakit ${money(pocket)}: düzelt`} className="min-w-0 rounded-2xl bg-lime-50 dark:bg-lime-950/40 px-3 py-2.5 text-left">
@@ -81,22 +83,24 @@ export const BalanceCard: React.FC<{
           <span className="block font-bold tabular-nums">{money(value - pocket)}</span>
         </div>
       </div>
-      <button type="button" onClick={onWithdraw} className="mt-2 w-full min-h-11 rounded-full bg-neutral-100 dark:bg-neutral-800 text-sm font-semibold">
-        Nakit çektim
-      </button>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 w-full min-h-11 flex items-center gap-2 text-left text-sm border-t border-neutral-100 dark:border-neutral-800">
-        <span className="flex-1 text-neutral-500">Bekleyenlerden sonra</span>
+        <span className="flex-1 text-neutral-500">Gelir gelip ödemeler çıkınca</span>
         <b className={`tabular-nums ${after <= -0.005 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{money(after)}</b>
         <ChevronDown className={`w-4 h-4 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <dl className="text-sm space-y-1 tabular-nums">
+        <>
+          <span className="block text-xs text-neutral-500 tabular-nums">
+            {Number(balance.date.slice(8))}.{balance.date.slice(5, 7)} günü {money(balance.amount)} yazdın{Math.abs(change) >= 0.005 ? ` · sonrası ${plus(change)}` : ''}
+          </span>
+        <dl className="mt-2 text-sm space-y-1 tabular-nums">
           {row('Güncel bakiye', value)}
           {row('Gelecek gelir', income)}
           {row('Bekleyen ödemeler', -due)}
           {living > 0 && row('Yaşam bütçesinden kalan', -living)}
-          {row('Bekleyenlerden sonra', after, true)}
+          {row('Hesabında kalacak', after, true)}
         </dl>
+        </>
       )}
     </section>
   );

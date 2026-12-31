@@ -8,6 +8,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 
 // Kartları nasıl ödeyeyim: hepsi asgari mi, bir iki kart tam mı? Seçim yalnızca planı değiştirir, ödeme yapmaz.
 export const CardPayPlan: React.FC<{ data: PlanData; month: string; onChange: (fullCards: Record<string, string[]>) => void }> = ({ data, month, onChange }) => {
+  const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
   const { cards, options, selected, recommended, custom: written } = useMemo(() => cardOptions(data, month), [data, month]);
   if (cards.length === 0) return null;
@@ -54,9 +55,19 @@ export const CardPayPlan: React.FC<{ data: PlanData; month: string; onChange: (f
   );
 
   return (
-    <section className="rounded-3xl bg-white dark:bg-neutral-900 p-5 pb-2 order-2" aria-label="Kartları nasıl ödeyeyim?">
-      <h2 className="text-lg font-bold">Kartları nasıl ödeyeyim?</h2>
-      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+    <section className="rounded-3xl bg-white dark:bg-neutral-900 p-5 order-3" aria-label="Kartları nasıl ödeyeyim?">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 text-left">
+        <span className="flex-1 min-w-0">
+          <h2 className="font-bold">Kartları nasıl ödeyeyim?</h2>
+          <span className="block text-sm text-neutral-500 tabular-nums">
+            {isCustom ? 'Kendi seçimin' : titleOf(selected)} · {money(selected.pay)}
+          </span>
+        </span>
+        <ChevronDown className={`w-5 h-5 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+      <>
+      <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
         Seçince plan ona göre değişir.{!data.livingBudget && ' Öneri için yaşam bütçeni yaz.'}
       </p>
       <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -97,6 +108,8 @@ export const CardPayPlan: React.FC<{ data: PlanData; month: string; onChange: (f
             </ul>
           )}
         </>
+      )}
+      </>
       )}
     </section>
   );

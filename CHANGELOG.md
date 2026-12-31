@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.15.0 — 31 Aralık 2026
+- Plan sadeleşti: halka yerine tek çubuk, büyük "Sana kalan" ve altında yalnızca Ödemeler, Yaşam, Birikim
+- Ödemelerde önce sıradaki 3 ödeme görünür; maaşlara dağılım "Hangi maaştan ödenecek?" ile açılır
+- Kart ödeme seçenekleri tek satıra indi, dokununca açılır
+
 ## 2.14.1 — 31 Aralık 2026
 - Raporlar: birikim aylık grafikte ve yıllık tabloda da görünür
 - Yıl sonunda Ocak bütçesine yazılan kayıtlar Raporlar'da görülebilir (sonraki yıla geçilebilir)
