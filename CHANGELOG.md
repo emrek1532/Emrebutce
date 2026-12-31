@@ -3,6 +3,10 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.12.0 — 31 Aralık 2026
+- Plan'ın üstünde güncel bakiye: hesabındaki parayı bir kez yaz, her gelir ve ödemede kendiliğinden değişsin
+- Aynı kutuda bekleyen gelir ve ödemelerden sonra ne kalacağı da görünür
+
 ## 2.11.0 — 31 Aralık 2026
 - Plan: "Kendim planla" ile hangi maaştan hangi borcu ödeyeceğini seçersin, o maaştan ne kaldığını anında görürsün
 - Kartlara kendi tutarını yazabilir, kaydedince ödemeler senin planına göre dizilir

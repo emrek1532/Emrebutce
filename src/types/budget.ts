@@ -195,6 +195,14 @@ export interface MyMonthPlan {
   cards?: Record<string, number>; // kart → o ay ödenecek toplam tutar (asgari/tamamı dışında yazıldıysa)
 }
 
+// Kullanıcının yazdığı hesap bakiyesi (TL) ve o gün, yazıldığı anda kayıtlı olan giriş/çıkış
+export interface BankBalance {
+  amount: number;
+  date: string; // YYYY-MM-DD
+  inn: number;
+  out: number;
+}
+
 export interface PlanSettings {
   // Market, yakıt, fatura gibi günlük giderlere ayda ayrılan para (TL)
   livingBudget: number;
@@ -202,6 +210,7 @@ export interface PlanSettings {
   fullCards?: Record<string, string[]>;
   // Ay (YYYY-MM) → kullanıcının kendi planı
   myPlan?: Record<string, MyMonthPlan>;
+  balance?: BankBalance;
   manualPrices?: ManualPrices;
 }
 

@@ -68,6 +68,7 @@ export const GuideView: React.FC = () => (
 
     <Section icon={<Rocket className="w-5 h-5 text-sky-600" />} title="Kısa yol: Plan ekranı" open>
       <ul className="list-disc pl-5 space-y-1.5">
+        <li><b>Güncel bakiye:</b> en üstteki kutu, şu an elinde olan para. Hesaplarındaki ve cebindeki paranın toplamını bir kez yaz (kart limiti ve birikim hariç); sonra gelir girince artar, nakit/havale harcama, taksit, kart borcu ödemesi ve birikime ayırdığın para kadar azalır. Kartla alışveriş düşmez, kart borcunu ödeyince düşer. Yazdığın günden önceki tarihli kayıtlar bakiyeyi değiştirmez. Bankayla farklıysa <b>Düzelt</b>'e basıp gerçek tutarı yaz. <b>Bekleyenlerden sonra</b> = güncel bakiye + gelecek gelir − bekleyen ödemeler − yaşam bütçesinden kalan. Alttaki “sana kalan” yalnızca o ayın gelirine bakar; önceki aydan kalan paran varsa iki rakam farklı olur.</li>
         <li><b>Boşta kalan</b> = gelir − o ayın ödemeleri (kartların <b>asgarisi</b>, tamamını seçtiğin kartta <b>ekstrenin tamamı</b>, kira, taksitler, krediler) − yaşam bütçesi − birikim. Eksiye düşerse o ay para yetmiyor demektir. <b>Halka</b> gelirin nereye gittiğini gösterir; yeşil parça sana kalandır. <b>12 ayı gör</b>'e dokununca açılan sütunlar 12 ayı gösterir: uzun sütun çok para, kırmızı sütun eksik demek. Dokununca o ay açılır.</li>
         <li><b>Yaşam bütçesi:</b> market, yakıt, fatura için ayda ayırdığın para. Kartla yaptığın alışveriş de bundan sayılır; parası ekstreye hazır kalır.</li>
         <li><b>Ödeme yapınca</b> satırın sağındaki yuvarlağa dokun; ödenenler alttaki "ödendi" satırında toplanır, oradan geri alabilirsin. Kartta ödediğin tutarı yazarsın; yanlış yazdıysan karta dokun, “Son ödemeler”den geri al. Kira ve maaş gibi düzenli kalemler günü gelince kendiliğinden işlenir.</li>
@@ -153,7 +154,7 @@ export const GuideView: React.FC = () => (
     <Section icon={<Calculator className="w-5 h-5 text-sky-600" />} title="3. Rakamlar ne anlama geliyor?">
       <Formula name="Gider (Özet, İşlemler, Raporlar üstü)">Bu ay hesabından çıkan para: nakit/havale harcamalar, ödenen taksitler, kart borcu ödemeleri.</Formula>
       <Formula name="Kartla">Bu ay kredi kartıyla yapılan alışveriş. Henüz hesabından çıkmadı; kart borcunu ödeyince Gider'e girer.</Formula>
-      <Formula name="Kalan Bakiye">Gelir − Gider − Birikim. Her ödemede düşer.</Formula>
+      <Formula name="Kalan Bakiye">O ayın Gelir − Gider − Birikim farkı. Her ödemede düşer. Hesabındaki toplam para değildir; o, Plan'ın üstündeki “Güncel bakiye”dir.</Formula>
       <Formula name="Bu ay harcayabileceğin (serbest kalan)">
         Elindeki para + gelecek gelir − bekleyen ödemeler (ödenmemiş taksit, sabit gider, kart asgarisi ya da Plan'da seçtiysen tamamı). Planlı bir ödemeyi yapınca değişmez,
         çünkü o para zaten ayrılmıştı; plan dışı bir harcama yapınca düşer.
@@ -190,7 +191,7 @@ export const GuideView: React.FC = () => (
     <Section icon={<CreditCard className="w-5 h-5 text-sky-600" />} title="5. Kartlar hakkında">
       <p>
         Kredi kartı harcaması iki aşamalıdır: <b>alışveriş</b> (kart borcu artar) ve <b>ödeme</b> (hesaptan para çıkar). Cebim ikisini ayrı
-        tutar; böylece Kalan Bakiye bankadaki paranı, kart kutusu da kart borcunu gösterir.
+        tutar; böylece Güncel bakiye bankadaki paranı, kart kutusu da kart borcunu gösterir.
       </p>
       <p>
         Ekstre kesim günü gelince güncel borç kendiliğinden "ekstre borcu" olur. Asgari, 100.000 ₺'ye kadar limitli kartlarda %20, üstünde %40'tır

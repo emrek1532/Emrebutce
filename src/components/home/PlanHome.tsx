@@ -11,6 +11,8 @@ import { amountToRaw } from '../../utils/amountInput';
 import { AmountField, AmountKeys } from '../common/AmountPad';
 import { IconTile } from '../common/IconTile';
 import { CountUp } from '../common/CountUp';
+import { BalanceCard } from './BalanceCard';
+import { currentBalance, setBalance } from '../../utils/bankBalance';
 import { CardPayPlan } from './CardPayPlan';
 import { PayPlanner } from './PayPlanner';
 import { MoneyRing } from './MoneyRing';
@@ -32,15 +34,17 @@ interface SheetState {
   options?: { label: string; value: number }[];
   submit: string;
   allowZero?: boolean;
+  allowNegative?: boolean; // eksi hesap (KMH) yazılabilir
   onSubmit: (v: number) => void;
 }
 
 // Tek tutar soran alttan açılan pencere (kart ödemesi, birikim, yaşam bütçesi)
 const AmountSheet: React.FC<{ state: SheetState; onClose: () => void }> = ({ state, onClose }) => {
-  const [raw, setRaw] = useState(amountToRaw(state.value));
+  const [raw, setRaw] = useState(amountToRaw(state.allowNegative ? Math.abs(state.value) : state.value));
   // İlk tuş önerilen tutarı siler, sonrakiler ekler
   const [fresh, setFresh] = useState(true);
-  const value = Number(raw || 0);
+  const [minus, setMinus] = useState(!!state.allowNegative && state.value < 0);
+  const value = Number(raw || 0) * (minus ? -1 : 1);
   const ok = value > 0 || !!state.allowZero;
   const set = (v: string) => {
     setRaw(v);
@@ -86,6 +90,12 @@ const AmountSheet: React.FC<{ state: SheetState; onClose: () => void }> = ({ sta
           </div>
         )}
         <AmountField value={raw} onChange={set} />
+        {state.allowNegative && (
+          <label className="min-h-11 flex items-center gap-2.5 text-sm font-semibold">
+            <input type="checkbox" checked={minus} onChange={(e) => setMinus(e.target.checked)} className="w-5 h-5 accent-sky-700" />
+            Hesabım ekside{minus && value !== 0 ? ` (−${money(-value)})` : ''}
+          </label>
+        )}
         <AmountKeys value={fresh ? '' : raw} onChange={set} />
         <button type="submit" disabled={!ok} className="w-full h-12 rounded-2xl bg-lime-300 text-sky-950 font-bold disabled:opacity-50">
           {state.submit}
@@ -151,6 +161,16 @@ export const PlanHome: React.FC = () => {
       submit: 'Kaydet',
       allowZero: true,
       onSubmit: (v) => setPlanSettings({ ...planSettings, livingBudget: v })
+    });
+  const editBalance = () =>
+    setSheet({
+      title: 'Güncel bakiye',
+      hint: 'Banka hesaplarındaki ve cebindeki paranın toplamını yaz; kart limitini ve birikimini katma. Sonraki gelir ve ödemeler kendiliğinden işlenir.',
+      value: planSettings.balance ? currentBalance(planSettings.balance, transactions, localToday()).value : 0,
+      submit: 'Kaydet',
+      allowZero: true,
+      allowNegative: true,
+      onSubmit: (v) => setPlanSettings({ ...planSettings, balance: setBalance(v, transactions, localToday()) })
     });
   const payCard = (id: string, suggested?: number) => {
     const c = creditCards.find((x) => x.id === id);
@@ -432,6 +452,7 @@ export const PlanHome: React.FC = () => {
   return (
     <div className="max-w-2xl lg:max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-5 items-start text-neutral-900 dark:text-neutral-100">
       <div className="stagger contents lg:grid lg:gap-5 min-w-0">
+      <BalanceCard balance={planSettings.balance} transactions={transactions} pending={months.filter((m) => m.month <= first)} onEdit={editBalance} />
       {/* Ayın cevabı: halka + 12 ay */}
       <section className="hero order-1 rounded-3xl text-white overflow-hidden">
         <div className="px-5 pt-5">
