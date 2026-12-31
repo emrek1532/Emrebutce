@@ -15,7 +15,7 @@ import { BalanceCard } from './BalanceCard';
 import { currentBalance, currentCash, setBalance, setCash } from '../../utils/bankBalance';
 import { CardPayPlan } from './CardPayPlan';
 import { PayPlanner } from './PayPlanner';
-import { MoneyRing } from './MoneyRing';
+import { MoneyBar } from './MoneyBar';
 import { celebrate } from '../../utils/celebrate';
 import { monthLabel } from '../common/MonthSwitcher';
 import { Check, ChevronDown, CircleAlert, CircleCheck, Info, Pencil, TriangleAlert, X } from 'lucide-react';
@@ -23,8 +23,6 @@ import { Check, ChevronDown, CircleAlert, CircleCheck, Info, Pencil, TriangleAle
 const money = (v: number) => formatCurrency(Math.round(v), 'TRY');
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const compact = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v) >= 1000 ? `${Math.round(Math.abs(v) / 1000)}b` : Math.round(Math.abs(v))}`;
-// Halkadaki renkler
-const KIND_COLOR: Record<PlanItem['kind'], string> = { inst: '#8b7bff', card: '#38bdf8', rec: '#fbbf24' };
 const cardBox = 'rounded-3xl bg-white dark:bg-neutral-900 p-5';
 
 interface SheetState {
@@ -127,6 +125,8 @@ export const PlanHome: React.FC = () => {
   const [showDetail, setShowDetail] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [showParts, setShowParts] = useState(false); // ödemelerin türlere dağılımı
+  const [showSalaries, setShowSalaries] = useState(false); // hangi ödeme hangi maaştan
   // Açılıp kapatılan maaşlar; dokunulmadıysa ödenecek kalemi olan her maaş açıktır
   const [salaryOpen, setSalaryOpen] = useState<Record<string, boolean>>({});
   const [showFlex, setShowFlex] = useState(false);
@@ -357,7 +357,7 @@ export const PlanHome: React.FC = () => {
       </div>
     );
 
-  const visible = showAll ? rows : rows.slice(0, 4);
+  const visible = showAll ? rows : rows.slice(0, 3);
   const rowSum = (items: PlanItem[]) => items.reduce((s, i) => s + i.amount, 0);
   const payRow = async (items: PlanItem[]) => {
     if (items.length === 1) return toggle(items[0]);
@@ -456,14 +456,17 @@ export const PlanHome: React.FC = () => {
   const verdict = plan.free < 0 ? 'Para yetmiyor' : planSettings.livingBudget ? 'Para yetiyor' : 'Ödemelere yetiyor';
   const peak = Math.max(1, ...months.map((m) => Math.abs(m.free)));
   const kindSum = (k: PlanItem['kind']) => plan.items.reduce((s, i) => s + (i.kind === k ? i.amount : 0), 0);
-  // Halkanın parçaları; toplamları gelire eşittir (para yetmiyorsa giderlerin toplamına)
-  const parts: { label: string; value: number; color: string; tap?: () => void }[] = [
-    { label: 'Taksitler', value: kindSum('inst'), color: KIND_COLOR.inst },
-    { label: 'Kartlar', value: kindSum('card'), color: KIND_COLOR.card },
-    { label: 'Düzenli gider', value: kindSum('rec'), color: KIND_COLOR.rec },
-    { label: 'Diğer borçlar', value: plan.otherPaid, color: '#fb923c' },
-    { label: 'Yaşam', value: plan.living, color: '#2dd4bf', tap: editLiving },
-    { label: 'Birikim', value: plan.saved, color: '#f472b6', tap: () => (plan.saved > 0 ? setActiveTab('goals') : save(0)) }
+  const payParts = [
+    { label: 'Taksitler', value: kindSum('inst') },
+    { label: 'Kartlar', value: kindSum('card') },
+    { label: 'Düzenli giderler', value: kindSum('rec') },
+    { label: 'Diğer borçlar', value: plan.otherPaid }
+  ].filter((x) => x.value > 0);
+  // Çubuğun parçaları; toplamları gelire eşittir (para yetmiyorsa giderlerin toplamına)
+  const groups: { label: string; value: number; color: string; tap?: () => void }[] = [
+    { label: 'Ödemeler', value: payParts.reduce((t, x) => t + x.value, 0), color: '#38bdf8', tap: () => setShowParts(!showParts) },
+    { label: 'Yaşam', value: plan.living, color: '#fbbf24', tap: payable ? editLiving : undefined },
+    { label: 'Birikim', value: plan.saved, color: '#f472b6', tap: payable ? () => (plan.saved > 0 ? setActiveTab('goals') : save(0)) : undefined }
   ];
   const donePct = plan.items.length ? (done.length / plan.items.length) * 100 : 0;
 
@@ -471,60 +474,56 @@ export const PlanHome: React.FC = () => {
     <div className="max-w-2xl lg:max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-5 items-start text-neutral-900 dark:text-neutral-100">
       <div className="stagger contents lg:grid lg:gap-5 min-w-0">
       <BalanceCard balance={planSettings.balance} transactions={transactions} pending={months.filter((m) => m.month <= first)} onEdit={editBalance} cash={planSettings.cash} onWithdraw={withdraw} onEditCash={editCash} />
-      {/* Ayın cevabı: halka + 12 ay */}
+      {/* Ayın cevabı: kalan para, çubuk + 12 ay */}
       <section className="hero order-1 rounded-3xl text-white overflow-hidden">
         <div className="px-5 pt-5">
           <p className="flex items-center justify-between gap-2 text-sm">
             <span className="font-semibold text-sky-100">{monthLabel(month)}</span>
             <span className={`px-3 py-1 rounded-full font-semibold ${plan.free < 0 ? 'bg-rose-300 text-rose-950' : 'bg-lime-300 text-sky-950'}`}>{verdict}</span>
           </p>
-          <div className="mt-4 sm:flex sm:items-center sm:gap-6">
-            <MoneyRing parts={[...parts, { label: 'Kalan', value: plan.free, color: 'var(--color-lime-300)' }]}>
-              <span className="text-xs text-sky-100">{plan.free < 0 ? 'eksik kalıyor' : 'sana kalan'}</span>
-              <span className={`text-3xl font-bold tracking-tight tabular-nums ${plan.free < 0 ? 'text-rose-300' : ''}`}>
-                <CountUp value={plan.free} format={(v) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`} />
-              </span>
-              <span className="mt-0.5 text-xs leading-tight text-sky-100">
-                {plan.free < 0 ? 'giderler gelirden fazla' : planSettings.livingBudget ? 'her şeyden sonra' : 'market, yakıt ve fatura için'}
-              </span>
-            </MoneyRing>
-            <ul className="mt-4 sm:mt-0 flex-1 grid grid-cols-2 sm:grid-cols-1 gap-x-4">
-              {parts
-                .filter((c) => c.value > 0 || c.tap)
-                .map((c) => {
-                  const body = (
-                    <>
-                      <i className="mt-1.5 w-2.5 h-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 text-xs text-sky-100">
-                          {c.label}
-                          {c.tap && payable && <Pencil className="w-3 h-3" />}
-                        </span>
-                        <span className="block font-bold tabular-nums">{c.value > 0 ? money(c.value) : c.label === 'Yaşam' ? 'Tutar yaz' : 'Ayır'}</span>
-                      </span>
-                    </>
-                  );
-                  return (
-                    <li key={c.label}>
-                      {c.tap && payable ? (
-                        <button type="button" onClick={c.tap} aria-label={c.label === 'Birikim' && c.value > 0 ? 'Birikimi gör' : `${c.label} tutarını gir`} className="w-full min-h-12 py-1 flex gap-2.5 text-left">
-                          {body}
-                        </button>
-                      ) : (
-                        <span className="min-h-12 py-1 flex gap-2.5">{body}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              <li className="min-h-12 py-1 flex gap-2.5">
-                <i className="mt-1.5 w-2.5 h-2.5 shrink-0 rounded-full border-2 border-white/70" />
-                <span>
-                  <span className="block text-xs text-sky-100">Gelir</span>
-                  <span className="block font-bold tabular-nums">{money(plan.income)}</span>
-                </span>
+          <p className="mt-3 text-sm text-sky-100">{plan.free < 0 ? 'Eksik kalıyor' : 'Sana kalan'}</p>
+          <p className={`text-4xl font-bold tracking-tight tabular-nums ${plan.free < 0 ? 'text-rose-300' : ''}`}>
+            <CountUp value={plan.free} format={(v) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`} />
+          </p>
+          <p className="text-sm text-sky-100 tabular-nums">
+            {money(plan.income)} gelirden, {planSettings.livingBudget ? 'her şey çıktıktan sonra' : 'ödemelerden sonra; market ve yakıt bundan'}
+          </p>
+          <MoneyBar parts={[...groups, { label: 'Kalan', value: plan.free, color: 'var(--color-lime-300)' }]} />
+          <ul className="mt-2 divide-y divide-white/10">
+            {groups.map((g) => (
+              <li key={g.label}>
+                <button
+                  type="button"
+                  disabled={!g.tap}
+                  onClick={g.tap}
+                  aria-expanded={g.label === 'Ödemeler' ? showParts : undefined}
+                  aria-label={g.label === 'Ödemeler' ? undefined : g.label === 'Birikim' && g.value > 0 ? 'Birikimi gör' : `${g.label} tutarını gir`}
+                  className="w-full min-h-11 flex items-center gap-2.5 text-left text-sm"
+                >
+                  <i className="w-2.5 h-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
+                  <span className="flex-1">{g.label}</span>
+                  <b className="text-base tabular-nums">{g.value > 0 ? money(g.value) : g.label === 'Yaşam' ? 'Tutar yaz' : g.label === 'Birikim' ? 'Ayır' : money(0)}</b>
+                  {g.label === 'Ödemeler' ? (
+                    <ChevronDown className={`w-4 h-4 text-sky-200 transition-transform ${showParts ? 'rotate-180' : ''}`} />
+                  ) : g.tap ? (
+                    <Pencil className="w-4 h-4 p-px text-sky-200" />
+                  ) : (
+                    <span className="w-4" />
+                  )}
+                </button>
+                {g.label === 'Ödemeler' && showParts && (
+                  <dl className="pl-5 pr-6 pb-3 space-y-1 text-sm text-sky-100 tabular-nums">
+                    {payParts.map((x) => (
+                      <div key={x.label} className="flex justify-between gap-3">
+                        <dt>{x.label}</dt>
+                        <dd>{money(x.value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
           <div className="pb-2 flex justify-center text-sm">
             <button type="button" aria-expanded={showDetail} onClick={() => setShowDetail(!showDetail)} className="min-h-11 flex items-center gap-1 font-semibold text-sky-200">
               {showDetail ? '12 ayı kapat' : '12 ayı gör'} <ChevronDown className={`w-4 h-4 transition-transform ${showDetail ? 'rotate-180' : ''}`} />
@@ -564,11 +563,11 @@ export const PlanHome: React.FC = () => {
 
       {advice.length > 0 && (
         <section className={`${cardBox} pb-2 order-3`}>
-          <h2 className="text-lg font-bold">Ne yapmalısın?</h2>
+          <h2 className="font-bold">Ne yapmalısın?</h2>
           <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">
             {(showAdvice ? advice : advice.slice(0, 1)).map((a, n) => {
               const { icon: Icon, color } = TONES[a.tone];
-              const open = openAdvice === null ? n === 0 : openAdvice === a.id;
+              const open = openAdvice === null ? false : openAdvice === a.id;
               return (
                 <li key={a.id} className="py-1.5">
                   <div className="flex items-center gap-3">
@@ -638,8 +637,9 @@ export const PlanHome: React.FC = () => {
           </div>
         )}
         {!payable && <p className="mt-1 text-xs text-neutral-500">Öngörü: tamamını seçmediğin kartlarda asgari ödeyeceğin ve yeni borç yapmayacağın varsayıldı.</p>}
-        {/* Maaş varsa bütün ödemeler sırayla maaşlara dağıtılır, yoksa düz liste */}
-        {salaries.length > 0 ? (
+        {/* Önce sıradaki ödemeler; istenirse maaşlara dağılımı */}
+        <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{!showSalaries && visible.map((r) => payLine(r))}</ul>
+        {showSalaries && salaries.length > 0 && (
           <>
             <ul className="mt-3 space-y-2">
               {salaries.map((x) =>
@@ -654,12 +654,15 @@ export const PlanHome: React.FC = () => {
               {sumRow(plan.free < 0 ? 'Eksik' : 'Sana kalan', plan.free, true)}
             </dl>
           </>
-        ) : (
-          <ul className="mt-1 divide-y divide-neutral-100 dark:divide-neutral-800">{visible.map(payLine)}</ul>
         )}
-        {salaries.length === 0 && rows.length > 4 && (
+        {!showSalaries && rows.length > 3 && (
           <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
-            {showAll ? 'Daha az göster' : `Tümünü göster (${rows.length - 4} ödeme daha)`}
+            {showAll ? 'Daha az göster' : `Tümünü göster (${rows.length - 3} ödeme daha)`}
+          </button>
+        )}
+        {salaries.length > 0 && rows.length > 0 && (
+          <button type="button" aria-expanded={showSalaries} onClick={() => setShowSalaries(!showSalaries)} className="w-full min-h-11 text-sm font-semibold text-sky-700 dark:text-sky-300">
+            {showSalaries ? 'Sade listeye dön' : 'Hangi maaştan ödenecek?'}
           </button>
         )}
         {plan.items.length === 0 && <p className="py-3 text-sm text-neutral-500">Bu ay ödeme görünmüyor.</p>}
