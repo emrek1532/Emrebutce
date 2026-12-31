@@ -741,7 +741,7 @@ export const PlanHome: React.FC = () => {
       </div>
 
       {planning && (
-        <PayPlanner data={data} plan={plan} onClose={() => setPlanning(false)} onSave={(v) => setPlanSettings({ ...planSettings, ...v })} />
+        <PayPlanner data={data} plan={plan} onClose={() => setPlanning(false)} onSave={(v) => { setPlanSettings({ ...planSettings, ...v }); setShowSalaries(true); }} />
       )}
       {sheet && <AmountSheet state={sheet} onClose={() => setSheet(null)} />}
     </div>
