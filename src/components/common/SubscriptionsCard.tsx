@@ -1,6 +1,7 @@
 import React from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
+import { yearlyCost } from '../../utils/yearly';
 import { Tv } from 'lucide-react';
 
 // Düzenli giderlerdeki dijital abonelikler ve yıllık maliyeti
@@ -10,7 +11,7 @@ export const SubscriptionsCard: React.FC = () => {
   const { recurring, currency } = useBudget();
   const subs = recurring.filter((r) => r.active && r.type === 'expense' && SUBSCRIPTION.test(r.title));
   if (subs.length === 0) return null;
-  const monthly = subs.reduce((s, r) => s + r.amount, 0);
+  const monthly = subs.reduce((s, r) => s + yearlyCost(r), 0) / 12;
   const money = (tl: number) => formatCurrency(convertCurrency(tl, 'TRY', currency), currency);
   return (
     <div className="p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs space-y-2">
@@ -28,7 +29,7 @@ export const SubscriptionsCard: React.FC = () => {
           <li key={r.id} className="py-1.5 flex justify-between gap-2">
             <span className="text-neutral-700 dark:text-neutral-300 truncate">{r.title}</span>
             <span className="font-mono shrink-0">
-              {money(r.amount)} <span className="text-neutral-400">/ yıl {money(r.amount * 12)}</span>
+              {money(yearlyCost(r) / 12)} <span className="text-neutral-400">/ yıl {money(yearlyCost(r))}</span>
             </span>
           </li>
         ))}

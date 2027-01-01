@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 2.16.0 — 1 Ocak 2027
+- Yeni Araçlarım menüsü: araç başına yakıt, bakım, tamir, sigorta, MTV; yıllık toplam ve sıradaki ödemeler. Yılda bir gelen ödemeler (kasko, okul kaydı) Borçlar'dan da girilir: ayı gelince plana yazılır, ayda ne ayırman gerektiği görünür
+- İade: harcama girerken "İade"ye dokun ya da karttan "Bu karta iade geldi"; kart borcu ve o kategorinin harcaması azalır
+- Raporlar'da Net durum (para + birikim − borçlar) ve Diğer'de uygulama kilidi (4 haneli şifre, parmak izi/yüz)
+
 ## 2.15.0 — 31 Aralık 2026
 - Plan sadeleşti: halka yerine tek çubuk, büyük "Sana kalan" ve altında yalnızca Ödemeler, Yaşam, Birikim
 - Ödemelerde önce sıradaki 3 ödeme görünür; maaşlara dağılım "Hangi maaştan ödenecek?" ile açılır

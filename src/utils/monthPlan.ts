@@ -5,6 +5,7 @@
 // Kartla yapılan market vb. alışveriş de yaşam bütçesinden sayılır: parası ayrılır, ekstre gelince oradan ödenir.
 import type { CreditCardAccount, InstallmentDebt, MyMonthPlan, RecurringItem, Transaction } from '../types/budget';
 import { budgetMonthOf, isCardPayment, isCashExpense, monthKeyOf, shiftMonthKey } from './budgetMonth';
+import { isDueIn, isYearly } from './yearly';
 import { availableLimitOf, lastStatementKey, minimumPaymentOf, minimumRateOf, statementDebtOf } from './cardStatement';
 import { convertCurrency, formatCurrency } from './currencies';
 
@@ -210,8 +211,8 @@ function recurringItemOf(r: RecurringItem, month: string, today: Date, txs: Tran
   const tx = txs.find((t) => t.id.startsWith(`rec-${r.id}-`) && budgetMonthOf(t) === month);
   const base = { key: `rec-${r.id}`, kind: 'rec' as const, refId: r.id, title: r.title, date: dayInMonth(month, r.dayOfMonth) };
   if (tx) return { ...base, amount: tl(tx), paid: tl(tx), done: true };
-  if (!r.active || month < monthKeyOf(today) || r.skipMonths?.includes(month)) return null;
-  return { ...base, amount: recurringAmount(r, month), paid: 0, done: false };
+  if (!r.active || month < monthKeyOf(today) || r.skipMonths?.includes(month) || !isDueIn(r, month)) return null;
+  return { ...base, amount: recurringAmount(r, month), paid: 0, done: false, note: isYearly(r) ? 'yıllık' : undefined };
 }
 
 function incomesOf(data: PlanData, month: string, today: Date): PlanIncome[] {
@@ -220,7 +221,7 @@ function incomesOf(data: PlanData, month: string, today: Date): PlanIncome[] {
   if (month < monthKeyOf(today)) return list;
   const manual = got.filter((t) => !t.id.startsWith('rec-'));
   for (const r of data.recurring) {
-    if (r.type !== 'income' || !r.active || r.skipMonths?.includes(month)) continue;
+    if (r.type !== 'income' || !r.active || r.skipMonths?.includes(month) || !isDueIn(r, month)) continue;
     if (got.some((t) => t.id.startsWith(`rec-${r.id}-`))) continue;
     const amount = recurringAmount(r, month);
     // Elle girilmiş aynı maaş ikinci kez beklenmez

@@ -16,6 +16,11 @@ export interface Transaction {
   description: string;
   paymentMethod: PaymentMethod;
   isRecurring?: boolean;
+  // İade: tutar eksi yazılır; harcamayı ve (kartlaysa) kart borcunu azaltır
+  refund?: boolean;
+  // Araç gideri: hangi araca, ne için (utils/vehicles.ts)
+  vehicleId?: string;
+  vehicleKind?: string;
   goalId?: string;
   // Ayrılan parayla altın/döviz alındı: varlık olarak sayılır, TL birikiminde ikinci kez sayılmaz
   turnedToAsset?: boolean;
@@ -69,7 +74,7 @@ export interface FamilyMember {
 
 export interface BudgetNotification {
   id: string;
-  type: 'limit_warning' | 'limit_exceeded' | 'goal_reached' | 'sync_success' | 'installment_reminder' | 'statement_reminder' | 'month_summary';
+  type: 'limit_warning' | 'limit_exceeded' | 'goal_reached' | 'sync_success' | 'installment_reminder' | 'statement_reminder' | 'yearly_reminder' | 'month_summary';
   title: string;
   message: string;
   category?: string;
@@ -150,6 +155,21 @@ export interface RecurringItem {
   skipMonths?: string[];
   // Bazı aylarda farklı olan tutar (ör. birkaç ay indirimli kira), YYYY-MM → tutar
   overrides?: Record<string, number>;
+  // Yılda bir gelen ödemeler (kasko, MTV): yalnızca bu aylarda (1-12); boşsa her ay
+  months?: number[];
+  // İki yılda bir gibi: firstYear'dan başlayarak kaç yılda bir
+  everyYears?: number;
+  firstYear?: number;
+  vehicleId?: string;
+  vehicleKind?: string;
+}
+
+export interface Vehicle {
+  id: string;
+  name: string;
+  kind: 'car' | 'motor';
+  plate?: string;
+  member: string;
 }
 
 // Elde tutulan birikim: altın (gram/ayar ya da sikke adedi), döviz veya TL
@@ -189,6 +209,14 @@ export interface AssetHolding {
 export interface AssetSnapshot {
   id: string;
   total: number; // TL
+}
+
+// Net durumun aylık kaydı (id = YYYY-MM, day = yazıldığı gün)
+export interface NetSnapshot {
+  id: string;
+  day: string;
+  net: number; // TL
+  hasBalance: boolean;
 }
 
 // Harem'in sitesinden bakılıp elle yazılan alış fiyatları (TL)
@@ -237,6 +265,8 @@ export interface CloudVaultPayload {
   assets?: AssetHolding[];
   assetHistory?: AssetSnapshot[];
   planSettings?: PlanSettings;
+  vehicles?: Vehicle[];
+  netHistory?: NetSnapshot[];
   currency: Currency;
 }
 
@@ -250,4 +280,4 @@ export interface EncryptedSyncData {
   clientInfo?: string;
 }
 
-export type ActiveTab = 'overview' | 'transactions' | 'reports' | 'installments' | 'cards' | 'goals' | 'guide';
+export type ActiveTab = 'overview' | 'transactions' | 'reports' | 'installments' | 'cards' | 'goals' | 'vehicles' | 'guide';

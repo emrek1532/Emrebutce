@@ -1,10 +1,13 @@
 import { ask } from '../../utils/ask';
 import React, { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
-import { CreditCardAccount, InstallmentDebt, RecurringItem } from '../../types/budget';
+import { CreditCardAccount, InstallmentDebt, RecurringItem, Transaction } from '../../types/budget';
 import { formatCurrency, convertCurrency } from '../../utils/currencies';
 import { CreditCardModal, InstallmentModal, RecurringModal } from '../modals/DebtModals';
 import { StatementImportModal } from '../modals/StatementImportModal';
+import { AddTransactionModal } from '../modals/AddTransactionModal';
+import { YearlyPayments } from '../common/YearlyPayments';
+import { isYearly } from '../../utils/yearly';
 import { CardDetailSheet } from './CardDetailSheet';
 import { CardWallet } from './CardWallet';
 import { monthLabel } from '../common/MonthSwitcher';
@@ -79,6 +82,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   // Dokunulan kartın detay penceresi
   const [detailCardId, setDetailCardId] = useState<string | null>(null);
   const detailCard = creditCards.find((c) => c.id === detailCardId) ?? null;
+  // İade girilecek kart (pencere her açılışta aynı nesneyi görsün diye state'te tutulur)
+  const [refundFor, setRefundFor] = useState<Partial<Transaction> | null>(null);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [instModal, setInstModal] = useState<{ open: boolean; inst: InstallmentDebt | null }>({ open: false, inst: null });
 
@@ -86,8 +91,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
 
   const activeInstallments = installments.filter(isActive);
   const monthlyLoad = activeInstallments.filter((i) => !i.flexible).reduce((sum, i) => sum + currentAmount(i), 0);
-  // Kira, abonelik gibi her ay tekrarlayan giderler (taksitler hariç)
-  const monthlyFixed = recurring.filter((r) => r.active && r.type === 'expense').reduce((sum, r) => sum + r.amount, 0);
+  // Yıllık ödemeler ayrı listede
+  const monthly = recurring.filter((r) => !isYearly(r));
   const totalCardDebt = creditCards.reduce((sum, c) => sum + c.currentDebt, 0);
   const totalCardLimit = creditCards.reduce((sum, c) => sum + c.limit, 0);
   // Limit girilmiş kartların kullanılabilir limiti (gelecek taksitler düşülür, eksi olabilir)
@@ -236,13 +241,13 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             <span>Ekle</span>
           </button>
         </div>
-        {recurring.length === 0 ? (
+        {monthly.length === 0 ? (
           <p className="p-4 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 text-xs text-neutral-500 text-center">
             Maaş, kira gibi her ay tekrarlayan kalemleri ekleyin; günü gelince kendiliğinden işlem olarak kaydedilir.
           </p>
         ) : (
           <div className="rounded-3xl bg-white dark:bg-neutral-900 overflow-hidden divide-y divide-neutral-100 dark:divide-neutral-800">
-            {recurring.map((r) => {
+            {monthly.map((r) => {
               const carry = r.type === 'income' && r.countForNextMonth;
               const posted = transactions.some((t) => t.id.startsWith(`rec-${r.id}-`) && budgetMonthOf(t) === monthKey);
               const skipped = r.skipMonths?.includes(monthKey);
@@ -294,6 +299,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
         )}
       </section>
       )}
+
+      {section === 'recurring' && <YearlyPayments />}
 
       {/* Kredi kartları */}
       {section === 'cards' && (
@@ -404,8 +411,13 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
             setStatementCard(detailCard.id);
             setStatementOpen(true);
           }}
+          onRefund={() => {
+            setDetailCardId(null);
+            setRefundFor({ type: 'expense', refund: true, paymentMethod: 'Kredi Kartı', cardId: detailCard.id });
+          }}
         />
       )}
+      <AddTransactionModal isOpen={!!refundFor} prefill={refundFor} onClose={() => setRefundFor(null)} />
       <CreditCardModal isOpen={cardModal.open} editCard={cardModal.card} onClose={() => setCardModal({ open: false, card: null })} />
       <RecurringModal isOpen={recModal.open} editItem={recModal.item} onClose={() => setRecModal({ open: false, item: null })} />
       <InstallmentModal isOpen={instModal.open} editInstallment={instModal.inst} onClose={() => setInstModal({ open: false, inst: null })} />

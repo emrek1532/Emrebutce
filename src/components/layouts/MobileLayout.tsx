@@ -8,23 +8,27 @@ import { PlanHome } from '../home/PlanHome';
 import { useActiveTab } from '../../utils/activeTab';
 import { APP_VERSION } from '../../version';
 import { VersionButton } from '../common/VersionButton';
+import { NetWorthCard } from '../common/NetWorthCard';
+import { useLockOn } from '../../utils/appLock';
 import { TxHeader } from '../common/TxHeader';
 import { AddTransactionModal } from '../modals/AddTransactionModal';
-import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen } from 'lucide-react';
+import { Plus, ShieldCheck, Bell, Sun, Moon, Smartphone, Wallet, Home, ArrowLeftRight, BarChart3, CreditCard, PiggyBank, LayoutGrid, X, ChevronRight, BookOpen, Car, LockKeyhole } from 'lucide-react';
 import { ActiveTab } from '../../types/budget';
 
-import { ChartsPanel, GoalsView, GuideView, InstallmentsView } from './lazyViews';
+import { ChartsPanel, GoalsView, GuideView, InstallmentsView, VehiclesView } from './lazyViews';
 
 interface Props {
   onOpenSync: () => void;
   onOpenNotifications: () => void;
   onOpenShare: () => void;
+  onOpenLock: () => void;
 }
 
 export const MobileLayout: React.FC<Props> = ({
   onOpenSync,
   onOpenNotifications,
-  onOpenShare
+  onOpenShare,
+  onOpenLock
 }) => {
   const { darkMode, toggleDarkMode, filteredTransactions, notifications, syncConfig } = useBudget();
 
@@ -32,6 +36,7 @@ export const MobileLayout: React.FC<Props> = ({
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
+  const locked = useLockOn();
   const [moreOpen, setMoreOpen] = useState(false);
   const go = (t: ActiveTab) => {
     setActiveTab(t);
@@ -48,6 +53,7 @@ export const MobileLayout: React.FC<Props> = ({
   ];
   const MORE_PAGES: NavItem[] = [
     { id: 'transactions', label: 'Tüm işlemler', icon: ArrowLeftRight },
+    { id: 'vehicles', label: 'Araçlarım', icon: Car },
     { id: 'reports', label: 'Raporlar', icon: BarChart3 },
     { id: 'guide', label: 'Kullanım kılavuzu', icon: BookOpen }
   ];
@@ -109,6 +115,7 @@ export const MobileLayout: React.FC<Props> = ({
 
         {activeTab === 'reports' && (
           <div className="space-y-4">
+            <NetWorthCard />
             <TxHeader />
             <ChartsPanel />
           </div>
@@ -117,6 +124,7 @@ export const MobileLayout: React.FC<Props> = ({
 
         {/* TAB 4: GOALS */}
         {activeTab === 'goals' && <GoalsView />}
+        {activeTab === 'vehicles' && <VehiclesView />}
         {activeTab === 'guide' && <GuideView />}
 
         {isPayments && (
@@ -212,6 +220,11 @@ export const MobileLayout: React.FC<Props> = ({
                 <ShieldCheck className={`w-5 h-5 ${syncConfig.status === 'error' ? 'text-rose-500' : 'text-sky-600'}`} />
                 <span className="flex-1 text-left">Eşitleme & Yedek</span>
                 <span className={`text-xs font-medium ${syncConfig.status === 'error' ? 'text-rose-500' : 'text-neutral-400'}`}>{syncText}</span>
+              </button>
+              <button type="button" className={moreItem} onClick={() => { setMoreOpen(false); onOpenLock(); }}>
+                <LockKeyhole className="w-5 h-5 text-sky-600" />
+                <span className="flex-1 text-left">Uygulama kilidi</span>
+                <span className="text-xs font-medium text-neutral-400">{locked ? 'Kurulu' : 'Yok'}</span>
               </button>
               <button type="button" className={moreItem} onClick={toggleDarkMode}>
                 {darkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-sky-600" />}

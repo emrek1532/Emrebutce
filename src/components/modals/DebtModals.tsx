@@ -6,13 +6,17 @@ import { lastStatementKey } from '../../utils/cardStatement';
 import { CARRY_DEFAULT_FROM_DAY } from '../../utils/budgetMonth';
 import { CreditCardAccount, InstallmentDebt, PaymentMethod, RecurringItem, TransactionType } from '../../types/budget';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../../data/initialData';
+import { skipPassed } from '../../utils/yearly';
+import { kindOf, VEHICLE_KINDS, YEARLY_PRESETS } from '../../utils/vehicles';
 import { X } from 'lucide-react';
 
-const inputClass =
-  'w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500';
-const labelClass = 'block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1';
+const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
-const ModalShell: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({
+export const inputClass =
+  'w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-sky-500';
+export const labelClass = 'block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1';
+
+export const ModalShell: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({
   title,
   onClose,
   children
@@ -34,7 +38,7 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
   </div>
 );
 
-const ModalFooter: React.FC<{ submitLabel: string; onDelete?: () => void }> = ({ submitLabel, onDelete }) => (
+export const ModalFooter: React.FC<{ submitLabel: string; onDelete?: () => void }> = ({ submitLabel, onDelete }) => (
   <div className="sticky -bottom-5 -mx-5 px-5 pt-3 pb-4 flex gap-2 bg-white dark:bg-neutral-900 border-t border-neutral-100 dark:border-neutral-800">
     {onDelete && (
       <button type="button" onClick={onDelete} className="h-12 px-5 font-semibold rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300">
@@ -387,10 +391,12 @@ interface RecurringModalProps {
   isOpen: boolean;
   onClose: () => void;
   editItem?: RecurringItem | null;
+  // Yeni kalemde hazır gelen alanlar (ör. araç sayfasından yıllık sigorta)
+  preset?: Partial<RecurringItem>;
 }
 
-export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose, editItem }) => {
-  const { deleteRecurring, addRecurring, updateRecurring, familyMembers, creditCards } = useBudget();
+export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose, editItem, preset }) => {
+  const { vehicles, deleteRecurring, addRecurring, updateRecurring, familyMembers, creditCards } = useBudget();
   const [type, setType] = useState<TransactionType>('expense');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -401,6 +407,12 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
   const [active, setActive] = useState(true);
   const [cardId, setCardId] = useState('');
   const [countForNextMonth, setCountForNextMonth] = useState(false);
+  const [yearly, setYearly] = useState(false);
+  const [months, setMonths] = useState<number[]>([]);
+  const [everyYears, setEveryYears] = useState(1);
+  const [firstYear, setFirstYear] = useState(new Date().getFullYear());
+  const [vehicleId, setVehicleId] = useState('');
+  const [vehicleKind, setVehicleKind] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -414,6 +426,16 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
     setActive(editItem?.active ?? true);
     setCardId(editItem?.cardId ?? '');
     setCountForNextMonth(editItem?.countForNextMonth ?? false);
+    const from = editItem ?? preset;
+    setYearly(!!from?.months);
+    setMonths(from?.months ?? []);
+    setEveryYears(from?.everyYears ?? 1);
+    setFirstYear(from?.firstYear ?? new Date().getFullYear());
+    setVehicleId(from?.vehicleId ?? '');
+    setVehicleKind(from?.vehicleKind ?? '');
+    if (!editItem && preset?.category) setCategory(preset.category);
+    if (!editItem && preset?.member) setMember(preset.member);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editItem, familyMembers]);
 
   if (!isOpen) return null;
@@ -427,9 +449,20 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
       notify('Lütfen ad ve geçerli bir tutar girin.');
       return;
     }
+    const isYear = type === 'expense' && yearly;
+    if (isYear && months.length === 0) {
+      notify('Hangi ayda ödendiğini seç.');
+      return;
+    }
+    const vehicle = type === 'expense' ? vehicleId : '';
     const item = {
       title: title.trim(),
       type,
+      months: isYear ? [...months].sort((a, b) => a - b) : undefined,
+      everyYears: isYear && everyYears > 1 ? everyYears : undefined,
+      firstYear: isYear && everyYears > 1 ? firstYear : undefined,
+      vehicleId: vehicle || undefined,
+      vehicleKind: vehicle ? kindOf(vehicleKind).id : undefined,
       amount: value,
       category,
       member,
@@ -439,15 +472,37 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
       cardId: type === 'expense' && paymentMethod === 'Kredi Kartı' && cardId ? cardId : undefined,
       countForNextMonth: type === 'income' ? countForNextMonth : undefined
     };
-    if (editItem) updateRecurring({ ...editItem, ...item });
-    else addRecurring(item);
+    const merged = { ...editItem, ...item };
+    const full = { ...merged, skipMonths: skipPassed(merged, editItem) };
+    if (editItem) updateRecurring({ ...full, id: editItem.id });
+    else addRecurring(full);
     onClose();
   };
 
+  const chip = (on: boolean) => `h-10 px-3.5 rounded-full text-sm font-semibold ${on ? 'bg-sky-700 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`;
+  const vehicle = vehicles.find((v) => v.id === vehicleId);
+  // Araç ödemesi türüne dokununca ad, kategori ve bilinen aylar (MTV) dolar
+  const pickKind = (p: (typeof YEARLY_PRESETS)[number]) => {
+    setVehicleKind(p.kind);
+    setTitle(vehicle ? `${vehicle.name} ${p.kind}` : p.kind);
+    setCategory(kindOf(p.kind).category);
+    setMonths(p.months ?? (months.length > 1 ? [] : months));
+    setEveryYears(p.everyYears ?? 1);
+  };
+
   return (
-    <ModalShell title={editItem ? 'Düzenli Kalemi Düzenle' : 'Düzenli Gelir / Gider Ekle'} onClose={onClose}>
+    <ModalShell title={editItem ? 'Düzenli Kalemi Düzenle' : vehicle ? `${vehicle.name}: yıllık ödeme` : 'Düzenli Gelir / Gider Ekle'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
-        <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-100 dark:bg-neutral-800/80 rounded-xl">
+        {!editItem && preset?.vehicleId && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ne ödemesi?">
+            {YEARLY_PRESETS.map((p) => (
+              <button key={p.kind} type="button" aria-pressed={vehicleKind === p.kind} onClick={() => pickKind(p)} className={chip(vehicleKind === p.kind)}>
+                {p.kind}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={`${!editItem && preset?.vehicleId ? 'hidden' : 'grid'} grid-cols-2 gap-2 p-1 bg-neutral-100 dark:bg-neutral-800/80 rounded-xl`}>
           {(['expense', 'income'] as TransactionType[]).map((t) => (
             <button
               key={t}
@@ -486,7 +541,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
             </select>
           </div>
           <div>
-            <label className={labelClass}>Her ayın kaçı?</label>
+            <label className={labelClass}>{type === 'expense' && yearly ? 'Ayın kaçı?' : 'Her ayın kaçı?'}</label>
             <input
               className={inputClass}
               type="number"
@@ -500,6 +555,94 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({ isOpen, onClose,
             />
           </div>
         </div>
+        {type === 'expense' && (
+          <div className="space-y-2">
+            <div className="flex gap-1.5" role="group" aria-label="Ne sıklıkla?">
+              {([[false, 'Her ay'], [true, 'Yılda bir / birkaç kez']] as const).map(([v, label]) => (
+                <button key={label} type="button" aria-pressed={yearly === v} onClick={() => setYearly(v)} className={chip(yearly === v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {yearly && (
+              <>
+                <p className={labelClass}>Hangi ayda? (birden çok seçebilirsin)</p>
+                <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Hangi ayda?">
+                  {MONTHS.map((m, i) => {
+                    const on = months.includes(i + 1);
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setMonths(on ? months.filter((x) => x !== i + 1) : [...months, i + 1])}
+                        className={`h-10 rounded-xl text-sm font-semibold ${on ? 'bg-sky-700 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
+                      >
+                        {m}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelClass}>Kaç yılda bir?</label>
+                    <select className={inputClass} value={everyYears} onChange={(e) => setEveryYears(Number(e.target.value))}>
+                      <option value={1}>Her yıl</option>
+                      <option value={2}>2 yılda bir</option>
+                      <option value={3}>3 yılda bir</option>
+                    </select>
+                  </div>
+                  {everyYears > 1 && (
+                    <div>
+                      <label className={labelClass}>Sıradaki hangi yıl?</label>
+                      <select className={inputClass} value={firstYear} onChange={(e) => setFirstYear(Number(e.target.value))}>
+                        {Array.from(new Set([firstYear, ...[0, 1, 2, 3].map((n) => new Date().getFullYear() + n)])).sort().map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+            {vehicles.length > 0 && (editItem || !preset?.vehicleId) && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Araç gideri mi?</label>
+                  <select className={inputClass} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
+                    <option value="">Hayır</option>
+                    {vehicles.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {vehicleId && (
+                  <div>
+                    <label className={labelClass}>Ne gideri?</label>
+                    <select
+                      className={inputClass}
+                      value={kindOf(vehicleKind).id}
+                      onChange={(e) => {
+                        setVehicleKind(e.target.value);
+                        setCategory(kindOf(e.target.value).category);
+                      }}
+                    >
+                      {VEHICLE_KINDS.map((k) => (
+                        <option key={k.id} value={k.id}>
+                          {k.id}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         {type === 'income' && (
           <label className="flex items-start gap-2 text-xs text-neutral-700 dark:text-neutral-300">
             <input type="checkbox" className="mt-0.5" checked={countForNextMonth} onChange={(e) => setCountForNextMonth(e.target.checked)} />

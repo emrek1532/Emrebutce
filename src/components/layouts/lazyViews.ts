@@ -4,11 +4,13 @@ import { lazy } from 'react';
 const load = {
   installments: () => import('../views/InstallmentsView'),
   goals: () => import('../views/GoalsView'),
+  vehicles: () => import('../views/VehiclesView'),
   charts: () => import('../common/ChartsPanel'),
   guide: () => import('../views/GuideView')
 };
 export const InstallmentsView = lazy(() => load.installments().then((m) => ({ default: m.InstallmentsView })));
 export const GoalsView = lazy(() => load.goals().then((m) => ({ default: m.GoalsView })));
+export const VehiclesView = lazy(() => load.vehicles().then((m) => ({ default: m.VehiclesView })));
 export const ChartsPanel = lazy(() => load.charts().then((m) => ({ default: m.ChartsPanel })));
 export const GuideView = lazy(() => load.guide().then((m) => ({ default: m.GuideView })));
 

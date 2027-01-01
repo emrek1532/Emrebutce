@@ -5,7 +5,7 @@ import type { CreditCardAccount } from '../../types/budget';
 import { availableLimitOf, minimumPaymentOf, periodSpendOf, statementDebtOf } from '../../utils/cardStatement';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
 import { celebrate } from '../../utils/celebrate';
-import { FileText, Pencil, Trash2, X } from 'lucide-react';
+import { FileText, Pencil, Trash2, Undo2, X } from 'lucide-react';
 
 // Karta dokununca açılan detay: özet, hızlı borç ödeme, ekstre yükleme, düzenleme ve bu kartla yapılan son harcamalar
 export const CardDetailSheet: React.FC<{
@@ -14,7 +14,8 @@ export const CardDetailSheet: React.FC<{
   onClose: () => void;
   onEdit: () => void;
   onStatement: () => void;
-}> = ({ card, color, onClose, onEdit, onStatement }) => {
+  onRefund: () => void;
+}> = ({ card, color, onClose, onEdit, onStatement, onRefund }) => {
   const { transactions, payCardDebt, deleteTransaction } = useBudget();
   const [custom, setCustom] = useState('');
   const money = (v: number) => formatCurrency(v, 'TRY');
@@ -139,6 +140,9 @@ export const CardDetailSheet: React.FC<{
             <button type="button" onClick={onEdit} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold">
               <Pencil className="w-4 h-4" /> Düzenle / limiti eşitle
             </button>
+            <button type="button" onClick={onRefund} className="col-span-2 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
+              <Undo2 className="w-4 h-4" /> Bu karta iade geldi
+            </button>
           </div>
 
           {payments.length > 0 && (
@@ -181,7 +185,7 @@ export const CardDetailSheet: React.FC<{
                         {t.installmentInfo && !t.installmentInfo.installmentId ? ` · ${t.installmentInfo.total} taksit` : ''}
                       </span>
                     </span>
-                    <span className="font-mono font-semibold text-rose-600 shrink-0">−{money(convertCurrency(t.amount, t.currency, 'TRY'))}</span>
+                    <span className={`font-mono font-semibold shrink-0 ${t.refund ? 'text-emerald-600' : 'text-rose-600'}`}>{t.refund ? '+' : '−'}{money(Math.abs(convertCurrency(t.amount, t.currency, 'TRY')))}</span>
                   </li>
                 ))}
               </ul>

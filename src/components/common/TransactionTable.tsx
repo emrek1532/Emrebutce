@@ -51,11 +51,11 @@ export const TransactionTable: React.FC<Props> = ({
     return (
       <ul className="bg-white dark:bg-neutral-900 rounded-2xl shadow-xs border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800">
         {transactions.map((tx) => {
-          const tone = txTone(tx.type);
+          const tone = txTone(tx);
           return (
             <li key={tx.id} className="flex items-center gap-2.5 px-3 py-2.5 active:bg-neutral-50 dark:active:bg-neutral-800" onClick={() => onEdit(tx)}>
               <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${tone.badge}`}>
-                {tx.type === 'income' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+                {tx.type === 'income' || tx.refund ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate flex items-center gap-1">
@@ -69,7 +69,7 @@ export const TransactionTable: React.FC<Props> = ({
               </div>
               <span className={`text-xs font-bold font-mono shrink-0 ${tone.text}`}>
                 {tone.sign}
-                {formatCurrency(convertCurrency(tx.amount, tx.currency, currency), currency)}
+                {formatCurrency(Math.abs(convertCurrency(tx.amount, tx.currency, currency)), currency)}
               </span>
               <button
                 type="button"
@@ -106,9 +106,9 @@ export const TransactionTable: React.FC<Props> = ({
           </thead>
           <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
             {transactions.map((tx) => {
-              const isIncome = tx.type === 'income';
-              const tone = txTone(tx.type);
-              const convertedAmount = convertCurrency(tx.amount, tx.currency, currency);
+              const isIncome = tx.type === 'income' || !!tx.refund;
+              const tone = txTone(tx);
+              const convertedAmount = Math.abs(convertCurrency(tx.amount, tx.currency, currency));
 
               return (
                 <tr

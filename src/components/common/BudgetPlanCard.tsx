@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { budgetMonthOf, isCardPayment, isCashExpense, monthKeyOf } from '../../utils/budgetMonth';
 import { minimumPaymentOf, statementDebtOf, periodSpendOf } from '../../utils/cardStatement';
+import { isDueIn } from '../../utils/yearly';
 import { recurringAmount } from '../../utils/monthPlan';
 import { convertCurrency, formatCurrency } from '../../utils/currencies';
 import { ChevronDown, Wallet } from 'lucide-react';
@@ -62,6 +63,7 @@ export function useBudgetPlan() {
           r.type === 'expense' &&
           r.paymentMethod !== 'Kredi Kartı' &&
           !r.skipMonths?.includes(month) &&
+          isDueIn(r, month) &&
           !thisMonth.some((t) => t.id === `rec-${r.id}-${month}`)
       )
       .reduce((s, r) => s + recurringAmount(r, month), 0);
