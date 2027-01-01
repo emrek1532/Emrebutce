@@ -7,7 +7,7 @@ import { Search, Sparkles } from 'lucide-react';
 const EXAMPLES = ['Bu ay arkadaş kartlarına ne kadar ödeyeceğim?', 'Toplam kredi borcum ne kadar?', 'Eminevim ne zaman bitiyor?'];
 
 // Bütçeye soru sor: ilgili kalemler cihazda hazırlanır, yapay zekâ seçer, toplamı cihaz hesaplar
-export const AskBox: React.FC = () => {
+export const AskBox: React.FC<{ onSearch?: (q: string) => void }> = ({ onSearch }) => {
   const { installments, creditCards, recurring, transactions, currency } = useBudget();
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,7 +53,8 @@ export const AskBox: React.FC = () => {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Bir şey sor…"
+            placeholder={onSearch ? 'Kayıt ara ya da bir şey sor…' : 'Bir şey sor…'}
+            autoFocus={!!onSearch}
             className="flex-1 min-w-0 py-2.5 bg-transparent text-sm outline-none"
           />
         </div>
@@ -61,6 +62,11 @@ export const AskBox: React.FC = () => {
           {busy ? '…' : 'Sor'}
         </button>
       </form>
+      {onSearch && q.trim() && (
+        <button type="button" onClick={() => onSearch(q.trim())} className="w-full min-h-11 px-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center gap-2 text-left text-sm font-semibold">
+          <Search className="w-4 h-4 shrink-0 text-sky-600" /> <span className="truncate">Kayıtlarda ara: “{q.trim()}”</span>
+        </button>
+      )}
       {!answer && !busy && !error && !q && (
         <div className="flex flex-wrap gap-1.5">
           {EXAMPLES.map((e) => (

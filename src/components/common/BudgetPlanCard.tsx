@@ -252,7 +252,7 @@ export const BudgetPlanCard: React.FC<{ defaultOpen?: boolean }> = ({ defaultOpe
       </div>
       {!isPast && plan.cards > plan.minimums && (
         <p className="text-[11px] text-amber-700 dark:text-amber-400">
-          Plan'da tamamını seçmediğin kartlarda asgari sayıldı. Ekstrelerin tamamını öderseniz {money(plan.cards - plan.minimums)} daha gider; kalan ekstre
+          Planda tamamını seçmediğin kartlarda asgari sayıldı. Ekstrelerin tamamını öderseniz {money(plan.cards - plan.minimums)} daha gider; kalan ekstre
           sonraki aya faizle devreder.
         </p>
       )}

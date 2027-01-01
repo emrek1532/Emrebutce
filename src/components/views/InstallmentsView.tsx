@@ -13,6 +13,7 @@ import { CardWallet } from './CardWallet';
 import { monthLabel } from '../common/MonthSwitcher';
 import { CountUp } from '../common/CountUp';
 import { celebrate } from '../../utils/celebrate';
+import { CardPayPlan } from '../home/CardPayPlan';
 import { DebtPlanner } from './DebtPlanner';
 import { SubscriptionsCard } from '../common/SubscriptionsCard';
 import { DebtPayoffChart } from '../charts/DebtPayoffChart';
@@ -57,7 +58,7 @@ function isActive(inst: InstallmentDebt) {
 // Sıra: günü yaklaşan önce, sonra günü belli olmayan, en sonda bitenler
 const debtOrder = (i: InstallmentDebt) => (!isActive(i) ? 100 : i.flexible ? 50 : i.paymentDayOfMonth || 1);
 
-export type InstallmentsSection = 'cards' | 'debts' | 'recurring';
+export type InstallmentsSection = 'cards' | 'debts' | 'recurring' | 'outlook';
 
 export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ section = 'debts' }) => {
   const {
@@ -99,7 +100,7 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
   const totalAvailable = creditCards.filter((c) => c.limit > 0).reduce((sum, c) => sum + availableLimitOf(c), 0);
 
   const usedPct = totalCardLimit > 0 ? Math.round(((totalCardLimit - totalAvailable) / totalCardLimit) * 100) : 0;
-  // Kart satırındaki asgari/son gün Plan ekranıyla aynı hesaptan gelir
+  // Kart satırındaki asgari/son gün Aylık planla aynı hesaptan gelir
   const planMonth = defaultPlanMonth();
   const planItems = buildMonthPlan({ transactions, recurring, installments, creditCards, livingBudget: 0, fullCards: planSettings.fullCards, myPlan: planSettings.myPlan }, planMonth).items;
 
@@ -335,6 +336,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       </section>
       )}
 
+      {section === 'cards' && <CardPayPlan month={planMonth} />}
+
       {section === 'cards' && (
         <button
           type="button"
@@ -394,8 +397,8 @@ export const InstallmentsView: React.FC<{ section?: InstallmentsSection }> = ({ 
       )}
 
       {/* Bitiş takvimi */}
-      {section === 'debts' && <DebtPayoffChart />}
-      {section === 'debts' && <DebtPlanner />}
+      {section === 'outlook' && <DebtPayoffChart />}
+      {section === 'outlook' && <DebtPlanner />}
 
       {detailCard && (
         <CardDetailSheet

@@ -72,7 +72,7 @@ export const UpcomingPayments: React.FC<{ compact?: boolean }> = ({ compact }) =
               key={r.id}
               className="py-2.5 flex items-center gap-3 text-sm cursor-pointer rounded-lg -mx-1.5 px-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
               onClick={() => setActiveTab(r.id.startsWith('card-') ? 'cards' : 'installments')}
-              title={r.id.startsWith('card-') ? 'Kartı aç' : 'Borçlar\'da aç'}
+              title={r.id.startsWith('card-') ? 'Kartı aç' : 'Fatura & taksitte aç'}
             >
               <span
                 className={`w-16 shrink-0 text-center text-xs font-bold py-1 rounded-lg ${

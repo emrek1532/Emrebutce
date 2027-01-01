@@ -280,4 +280,4 @@ export interface EncryptedSyncData {
   clientInfo?: string;
 }
 
-export type ActiveTab = 'overview' | 'transactions' | 'reports' | 'installments' | 'cards' | 'goals' | 'vehicles' | 'guide';
+export type ActiveTab = 'overview' | 'plan' | 'transactions' | 'reports' | 'installments' | 'cards' | 'goals' | 'vehicles' | 'guide';

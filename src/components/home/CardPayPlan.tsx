@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { CardOption, cardOptions, chooseFullCards, PlanData } from '../../utils/monthPlan';
+import { CardOption, cardOptions, chooseFullCards } from '../../utils/monthPlan';
+import { useBudget } from '../../context/BudgetContext';
+import { usePlanData } from './usePayments';
 import { formatCurrency } from '../../utils/currencies';
 import { Check, ChevronDown } from 'lucide-react';
 
@@ -7,13 +9,20 @@ const money = (v: number) => `${Math.round(v) < 0 ? '−' : ''}${formatCurrency(
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 // Kartları nasıl ödeyeyim: hepsi asgari mi, bir iki kart tam mı? Seçim yalnızca planı değiştirir, ödeme yapmaz.
-export const CardPayPlan: React.FC<{ data: PlanData; month: string; onChange: (fullCards: Record<string, string[]>) => void }> = ({ data, month, onChange }) => {
+export const CardPayPlan: React.FC<{ month: string }> = ({ month }) => {
+  const { planSettings, setPlanSettings } = useBudget();
+  const data = usePlanData();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
   const { cards, options, selected, recommended, custom: written } = useMemo(() => cardOptions(data, month), [data, month]);
   if (cards.length === 0) return null;
 
-  const choose = (ids: string[]) => onChange(chooseFullCards(data, month, cards.map((c) => c.refId), ids));
+  const choose = (ids: string[]) => {
+    const fullCards = chooseFullCards(data, month, cards.map((c) => c.refId), ids);
+    // Buradan yapılan seçim, planda elle yazılan kart tutarlarının yerine geçer
+    const mine = planSettings.myPlan?.[month];
+    setPlanSettings({ ...planSettings, fullCards, ...(mine?.cards ? { myPlan: { ...planSettings.myPlan, [month]: { salary: mine.salary } } } : {}) });
+  };
   const names = (ids: string[]) => cards.filter((c) => ids.includes(c.refId)).map((c) => c.title).join(', ');
   // Çok kart varsa liste uzamasın: asgari, 1 kart, 2 kart, önerilen ve hepsi
   const shown = options.filter((o, n) => n <= 2 || n === options.length - 1 || o === recommended);

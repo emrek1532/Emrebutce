@@ -312,7 +312,7 @@ export const InstallmentModal: React.FC<InstallmentModalProps> = ({ isOpen, onCl
           <label className="flex items-start gap-2 text-xs text-neutral-700 dark:text-neutral-300">
             <input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} className="mt-0.5" />
             <span>
-              Belirli günü yok, tek seferde ödenecek (ör. ustaya borç). Tutara borcun tamamını yaz; paran artınca Plan ekranı ödemeni önerir.
+              Belirli günü yok, tek seferde ödenecek (ör. ustaya borç). Tutara borcun tamamını yaz; paran artınca Aylık plan ödemeni önerir.
             </span>
           </label>
         )}

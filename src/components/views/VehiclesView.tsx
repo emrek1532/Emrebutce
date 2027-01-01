@@ -10,9 +10,15 @@ import { kindOf, vehicleYear } from '../../utils/vehicles';
 import { YearlyPayments } from '../common/YearlyPayments';
 import { AddTransactionModal } from '../modals/AddTransactionModal';
 import { inputClass, labelClass, ModalFooter, ModalShell } from '../modals/DebtModals';
-import { Bike, Car, ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { Bike, Car, ChevronLeft, ChevronRight, Fuel, Gauge, Pencil, Plus, Wrench } from 'lucide-react';
 
 const money = (v: number) => formatCurrency(Math.round(v), 'TRY');
+const QUICK = [
+  { kind: 'Yakıt', label: 'Yakıt', icon: Fuel, color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300' },
+  { kind: 'Tamir', label: 'Tamir', icon: Wrench, color: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300' },
+  { kind: 'Bakım', label: 'Bakım', icon: Gauge, color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
+  { kind: 'Diğer', label: 'Başka', icon: Plus, color: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' }
+];
 
 const VehicleModal: React.FC<{ vehicle: Vehicle | null; onClose: () => void; onSaved: () => void }> = ({ vehicle, onClose, onSaved }) => {
   const { familyMembers, saveVehicle, deleteVehicle } = useBudget();
@@ -68,7 +74,7 @@ const VehicleModal: React.FC<{ vehicle: Vehicle | null; onClose: () => void; onS
           onDelete={
             vehicle
               ? async () => {
-                  if (!(await ask(`"${vehicle.name}" silinsin mi?\nGirdiğin giderler İşlemler'de, yıllık ödemeler Borçlar'da kalır.`, 'Sil', true))) return;
+                  if (!(await ask(`"${vehicle.name}" silinsin mi?\nGirdiğin giderler Harcamalar'da, yıllık ödemeler Fatura & taksit'te kalır.`, 'Sil', true))) return;
                   deleteVehicle(vehicle.id);
                   onClose();
                 }
@@ -114,6 +120,7 @@ export const VehiclesView: React.FC = () => {
   const round = 'w-10 h-10 rounded-full flex items-center justify-center text-white/90 disabled:opacity-30';
   return (
     <div className="stagger space-y-4 max-w-2xl mx-auto">
+      {vehicles.length > 1 && (
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Araçlar">
         {vehicles.map((v) => {
           const Icon = v.kind === 'motor' ? Bike : Car;
@@ -132,10 +139,8 @@ export const VehiclesView: React.FC = () => {
             </button>
           );
         })}
-        <button type="button" onClick={() => setModal({ vehicle: null })} className="shrink-0 h-11 px-4 rounded-full flex items-center gap-1.5 text-sm font-semibold text-sky-700 dark:text-sky-300">
-          <Plus className="w-4 h-4" /> Araç
-        </button>
       </div>
+      )}
 
       <section className="hero rounded-3xl text-white p-5" aria-label={`${vehicle.name} yıllık gider`}>
         <div className="flex items-start justify-between gap-2">
@@ -162,33 +167,25 @@ export const VehiclesView: React.FC = () => {
             </button>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setAdding({ type: 'expense', vehicleId: vehicle.id })}
-          className="mt-4 w-full h-12 rounded-2xl bg-lime-300 text-sky-950 font-bold flex items-center justify-center gap-2"
-        >
-          <Plus className="w-5 h-5" /> Gider ekle
-        </button>
       </section>
 
-      {data.byKind.length > 0 && (
-        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-5 space-y-3">
-          <h3 className="font-bold">Nereye gitti?</h3>
-          <ul className="space-y-2.5">
-            {data.byKind.map((k) => (
-              <li key={k.kind} className="text-sm">
-                <div className="flex justify-between gap-3">
-                  <span>{k.kind}</span>
-                  <b className="tabular-nums">{money(k.amount)}</b>
-                </div>
-                <div className="mt-1 h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(0, (k.amount / max) * 100)}%`, backgroundColor: kindOf(k.kind).color }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Tek dokunuşla gider: türü seç, tutarı yaz */}
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Gider ekle">
+        {QUICK.map(({ kind, label, icon: Icon, color }) => (
+          <button
+            key={kind}
+            type="button"
+            aria-label={`${label} gideri ekle`}
+            onClick={() => setAdding({ type: 'expense', vehicleId: vehicle.id, vehicleKind: kind })}
+            className="rounded-3xl bg-white dark:bg-neutral-900 py-3.5 flex flex-col items-center gap-2 text-sm font-semibold active:scale-95 transition-transform"
+          >
+            <span className={`w-11 h-11 rounded-2xl flex items-center justify-center ${color}`}>
+              <Icon className="w-5.5 h-5.5" />
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
 
       <YearlyPayments vehicleId={vehicle.id} preset={{ vehicleId: vehicle.id, category: 'Sigorta & Araç', member: vehicle.member }} />
 
@@ -196,7 +193,7 @@ export const VehiclesView: React.FC = () => {
         <h3 className="text-lg font-bold">{year} giderleri</h3>
         {data.list.length === 0 ? (
           <p className="p-4 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 text-sm text-neutral-500 text-center">
-            Bu yıl gider yok. Daha önce girdiğin bir harcamayı bağlamak için İşlemler’de ona dokun, araç kategorisini ve aracı seç.
+            Bu yıl gider yok. Daha önce girdiğin bir harcamayı bağlamak için Harcamalar’da ona dokun, araç kategorisini ve aracı seç.
           </p>
         ) : (
           <ul className="rounded-3xl bg-white dark:bg-neutral-900 px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -229,6 +226,29 @@ export const VehiclesView: React.FC = () => {
           </button>
         )}
       </section>
+
+      {data.byKind.length > 0 && (
+        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-5 space-y-3">
+          <h3 className="font-bold">Nereye gitti?</h3>
+          <ul className="space-y-2.5">
+            {data.byKind.map((k) => (
+              <li key={k.kind} className="text-sm">
+                <div className="flex justify-between gap-3">
+                  <span>{k.kind}</span>
+                  <b className="tabular-nums">{money(k.amount)}</b>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${Math.max(0, (k.amount / max) * 100)}%`, backgroundColor: kindOf(k.kind).color }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <button type="button" onClick={() => setModal({ vehicle: null })} className="w-full min-h-11 flex items-center justify-center gap-1.5 text-sm font-semibold text-sky-700 dark:text-sky-300">
+        <Plus className="w-4 h-4" /> Başka araç ekle
+      </button>
 
       {modalEl}
       <AddTransactionModal isOpen={!!adding || !!editing} prefill={adding} editTransaction={editing} onClose={() => { setAdding(null); setEditing(null); }} />
