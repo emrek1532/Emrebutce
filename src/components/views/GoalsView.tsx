@@ -38,7 +38,7 @@ export const GoalsView: React.FC = () => {
             className="w-full p-5 rounded-3xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 text-center hover:bg-white dark:hover:bg-neutral-900"
           >
             <span className="block text-sm font-semibold text-neutral-800 dark:text-neutral-200">İlk hedefini ekle</span>
-            <span className="block text-xs text-neutral-500 mt-1">Tatil, acil durum fonu, araba… Hedef koyunca ne kadar kaldığını burada ve ana sayfada görürsün.</span>
+            <span className="block text-xs text-neutral-500 mt-1">Tatil, acil durum fonu, araba… Hedef koyunca ne kadar kaldığını burada görürsün.</span>
           </button>
         ) : (
           <>

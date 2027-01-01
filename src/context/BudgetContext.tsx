@@ -1000,7 +1000,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           id: `yearly-${r.id}-${next.month}`,
           type: 'yearly_reminder' as const,
           title: `${r.title}: ${days === 0 ? 'bugün' : `${days} gün kaldı`}`,
-          message: `${formatCurrency(next.amount, 'TRY')} · ${next.date.split('-').reverse().join('.')}. Tutar değiştiyse Borçlar sekmesinde düzelt.`,
+          message: `${formatCurrency(next.amount, 'TRY')} · ${next.date.split('-').reverse().join('.')}. Tutar değiştiyse Fatura & taksit sayfasında düzelt.`,
           timestamp: new Date().toISOString(),
           read: false
         }))
@@ -1300,7 +1300,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setVehicles(d.vehicles ?? []);
         skipNextAutoPushRef.current = false;
         setDirty(true);
-        notify(`${count} kayıt yüklendi. Plan ekranından devam edebilirsin.`);
+        notify(`${count} kayıt yüklendi. Ana sayfadan devam edebilirsin.`);
       } else if (parsed.app === 'CebimImport') {
         // Hazır veri dosyası: taksit listesini değiştirir, düzenli kalemleri ekler/günceller.
         // Kartlar ve işlemler olduğu gibi kalır.

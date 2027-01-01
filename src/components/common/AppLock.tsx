@@ -121,7 +121,7 @@ const LockScreen: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
         </button>
         {help && (
           <p className="max-w-sm text-sm text-sky-100 text-center">
-            Kayıtların bulutta duruyor. Bağlı diğer telefonda Diğer → Linki Paylaş’tan linki al. Sonra bu telefonun tarayıcı ayarlarından Cebim’in site verisini sil ve linki aç. Link elinde yoksa veriyi silme.
+            Kayıtların bulutta duruyor. Bağlı diğer telefonda Ayarlar → Linki Paylaş’tan linki al. Sonra bu telefonun tarayıcı ayarlarından Cebim’in site verisini sil ve linki aç. Link elinde yoksa veriyi silme.
           </p>
         )}
       </div>
@@ -158,7 +158,7 @@ export const LockGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   );
 };
 
-// Kilit ayarları (Diğer → Uygulama kilidi)
+// Kilit ayarları (Ayarlar → Uygulama kilidi)
 export const LockSettings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const on = useLockOn();
   const bio = useBiometricOn();
@@ -243,7 +243,7 @@ export const LockSettings: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               </p>
             )}
             <PinPad key={step} onDone={typed} />
-            <p className="text-xs text-neutral-500 text-center">Şifreyi unutursan bu cihazı paylaşım linkiyle yeniden bağlaman gerekir. Link bağlı diğer telefonda Diğer → Linki Paylaş’ta.</p>
+            <p className="text-xs text-neutral-500 text-center">Şifreyi unutursan bu cihazı paylaşım linkiyle yeniden bağlaman gerekir. Link bağlı diğer telefonda Ayarlar → Linki Paylaş’ta.</p>
           </>
         )}
       </div>

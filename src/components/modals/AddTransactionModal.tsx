@@ -693,7 +693,7 @@ export const AddTransactionModal: React.FC<Props> = ({
 
           {type === 'expense' && !editTransaction && /kart.*(borc|borç|ödeme|odeme)|ekstre/i.test(description) && (
             <p className="text-[11px] rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 p-2">
-              Kart borcunu ödediysen buradan değil, <b>Plan'daki ödemeler listesinden</b> ile gir. Böylece kartın borcu da düşer ve harcama iki
+              Kart borcunu ödediysen buradan değil, <b>Ana sayfadaki sıradaki ödemelerden</b> ya da <b>Kartlar</b>'dan gir. Böylece kartın borcu da düşer ve harcama iki
               kez sayılmaz.
             </p>
           )}

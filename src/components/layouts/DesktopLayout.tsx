@@ -3,7 +3,7 @@ import { useBudget } from '../../context/BudgetContext';
 import { Transaction } from '../../types/budget';
 import { FilterBar } from '../common/FilterBar';
 import { TransactionTable } from '../common/TransactionTable';
-import { PlanHome } from '../home/PlanHome';
+import { HomeView } from '../home/HomeView';
 import { TxHeader } from '../common/TxHeader';
 import { AskBox } from '../common/AskBox';
 import { StatCards } from '../home/StatCards';
@@ -14,7 +14,7 @@ import { Sidebar } from './Sidebar';
 import { TABS, useActiveTab } from '../../utils/activeTab';
 import { Bell, Download, Moon, Plus, Sparkles, Sun } from 'lucide-react';
 
-import { ChartsPanel, GoalsView, GuideView, InstallmentsView, VehiclesView } from './lazyViews';
+import { ChartsPanel, GoalsView, GuideView, InstallmentsView, PlanHome, VehiclesView } from './lazyViews';
 
 interface Props {
   onOpenSync: () => void;
@@ -24,10 +24,11 @@ interface Props {
 }
 
 const TITLES: Record<string, [string, string]> = {
-  transactions: ['Harcama & Gelirler', 'Tüm işlemler, filtreler ve arama'],
+  plan: ['Aylık plan', 'Bu ay para yetiyor mu, hangi maaştan ne ödenecek?'],
+  transactions: ['Harcamalar', 'Tüm işlemler, filtreler ve arama'],
   reports: ['Raporlar', 'Kategoriler, kişiler, sınırlar ve aylık gidişat'],
   cards: ['Kredi Kartları', 'Ekstre borcu, asgari ödeme ve kalan limit'],
-  installments: ['Borçlar', 'Taksitler, krediler ve düzenli ödemeler'],
+  installments: ['Fatura & taksit', 'Taksitler, krediler ve düzenli ödemeler'],
   goals: ['Birikim & Hedefler', 'Altın, döviz, TL birikimi ve hedefler'],
   vehicles: ['Araçlarım', 'Yakıt, bakım, tamir, sigorta, MTV: araç başına ne harcadın?'],
   guide: ['Kullanım Kılavuzu', 'Neyi nereye girmeli, rakamlar nasıl hesaplanır']
@@ -47,7 +48,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
   const name = familyMembers.find((m) => m.name !== 'Ortak')?.name ?? '';
   const [title, subtitle] =
     activeTab === 'overview'
-      ? ['Plan', 'Bu ay para yetiyor mu, sırada ne var?']
+      ? ['Ana sayfa', 'Ne kadar harcayabilirsin, sırada ne var?']
       : TITLES[activeTab] ?? [TABS.find((t) => t.id === activeTab)?.label ?? '', ''];
   const showMonth = activeTab === 'transactions' || activeTab === 'reports';
   const iconBtn =
@@ -125,7 +126,8 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
 
         <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
           <Suspense fallback={<div className="h-40 rounded-3xl bg-neutral-100 dark:bg-neutral-900" aria-busy="true" />}>
-          {activeTab === 'overview' && <PlanHome />}
+          {activeTab === 'overview' && <HomeView />}
+          {activeTab === 'plan' && <PlanHome />}
 
           {activeTab === 'transactions' && (
             <div className="space-y-4">
@@ -147,6 +149,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
             <div className="space-y-8">
               <InstallmentsView section="debts" />
               <InstallmentsView section="recurring" />
+              <InstallmentsView section="outlook" />
             </div>
           )}
           {activeTab === 'cards' && <InstallmentsView section="cards" />}

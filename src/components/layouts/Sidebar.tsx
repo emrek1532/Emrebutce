@@ -6,14 +6,15 @@ import { PalettePicker } from '../common/PalettePicker';
 import { APP_VERSION } from '../../version';
 import { VersionButton } from '../common/VersionButton';
 import { useLockOn } from '../../utils/appLock';
-import { ArrowLeftRight, BarChart3, Car, LockKeyhole, CreditCard, Home, Landmark, PiggyBank, ShieldCheck, Smartphone, Wallet, BookOpen } from 'lucide-react';
+import { ArrowLeftRight, CalendarCheck, BarChart3, Car, LockKeyhole, CreditCard, Home, ReceiptText, PiggyBank, ShieldCheck, Smartphone, Wallet, BookOpen } from 'lucide-react';
 
 const ICONS: Record<ActiveTab, React.ElementType> = {
   overview: Home,
+  plan: CalendarCheck,
   transactions: ArrowLeftRight,
   reports: BarChart3,
   cards: CreditCard,
-  installments: Landmark,
+  installments: ReceiptText,
   goals: PiggyBank,
   vehicles: Car,
   guide: BookOpen

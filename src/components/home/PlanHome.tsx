@@ -2,20 +2,18 @@ import { ask } from '../../utils/ask';
 import React, { useMemo, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Advice, buildAdvice, buildMonthPlan, defaultPlanMonth, flexibleDebts, forecast, PlanItem, SalaryPart, salaryPlan } from '../../utils/monthPlan';
-import { budgetMonthOf, monthKeyOf } from '../../utils/budgetMonth';
+import { monthKeyOf } from '../../utils/budgetMonth';
 import { formatCurrency } from '../../utils/currencies';
 import { localToday } from '../../utils/quickEntry';
 import { setActiveTab } from '../../utils/activeTab';
 import { useDrill } from '../../utils/drill';
-import { AmountSheet, SheetState } from '../common/AmountSheet';
 import { IconTile } from '../common/IconTile';
 import { CountUp } from '../common/CountUp';
-import { BalanceCard } from './BalanceCard';
-import { currentBalance, currentCash, setBalance, setCash } from '../../utils/bankBalance';
 import { CardPayPlan } from './CardPayPlan';
+import { groupItems, PayWhen, usePayments, usePlanData } from './usePayments';
+import { SetupCard } from './SetupCard';
 import { PayPlanner } from './PayPlanner';
 import { MoneyBar } from './MoneyBar';
-import { celebrate } from '../../utils/celebrate';
 import { monthLabel } from '../common/MonthSwitcher';
 import { Check, ChevronDown, CircleAlert, CircleCheck, Info, Pencil, TriangleAlert } from 'lucide-react';
 
@@ -31,7 +29,7 @@ const TONES: Record<Advice['tone'], { icon: React.ElementType; color: string }> 
   info: { icon: Info, color: 'text-sky-600 dark:text-sky-400' }
 };
 
-// Ana ekran: bu ay para yetiyor mu, ne yapmalı, sırada hangi ödeme var
+// Aylık plan: bu ay para yetiyor mu, ne yapmalı, sırada hangi ödeme var
 export const PlanHome: React.FC = () => {
   const b = useBudget();
   const { transactions, recurring, installments, creditCards, planSettings, setPlanSettings, setSelectedMonth } = b;
@@ -51,12 +49,9 @@ export const PlanHome: React.FC = () => {
   // Açılıp kapatılan maaşlar; dokunulmadıysa ödenecek kalemi olan her maaş açıktır
   const [salaryOpen, setSalaryOpen] = useState<Record<string, boolean>>({});
   const [showFlex, setShowFlex] = useState(false);
-  const [sheet, setSheet] = useState<SheetState | null>(null);
+  const { payCard, markPaid, toggle, payRow, setSheet, sheet } = usePayments();
 
-  const data = useMemo(
-    () => ({ transactions, recurring, installments, creditCards, livingBudget: planSettings.livingBudget, fullCards: planSettings.fullCards, myPlan: planSettings.myPlan }),
-    [transactions, recurring, installments, creditCards, planSettings.livingBudget, planSettings.fullCards, planSettings.myPlan]
-  );
+  const data = usePlanData();
   const months = useMemo(() => {
     const now = monthKeyOf(new Date());
     const list = forecast(data, first, 12);
@@ -83,54 +78,6 @@ export const PlanHome: React.FC = () => {
       allowZero: true,
       onSubmit: (v) => setPlanSettings({ ...planSettings, livingBudget: v })
     });
-  const editBalance = () =>
-    setSheet({
-      title: 'Güncel bakiye',
-      hint: 'Banka hesaplarındaki ve cebindeki paranın toplamını yaz; kart limitini ve birikimini katma. Sonraki gelir ve ödemeler kendiliğinden işlenir.',
-      value: planSettings.balance ? currentBalance(planSettings.balance, transactions, localToday()).value : 0,
-      submit: 'Kaydet',
-      allowZero: true,
-      allowNegative: true,
-      onSubmit: (v) => setPlanSettings({ ...planSettings, balance: setBalance(v, transactions, localToday()) })
-    });
-  const pocket = currentCash(planSettings.cash, transactions, localToday());
-  const withdraw = () =>
-    setSheet({
-      title: 'Nakit çektim',
-      hint: 'Bankadan çektiğin tutarı yaz. Bankadan cebine geçer; güncel bakiyen değişmez, gider sayılmaz.',
-      value: 0,
-      submit: 'Cebime ekle',
-      onSubmit: (v) => setPlanSettings({ ...planSettings, cash: setCash(pocket + v, transactions, localToday()) })
-    });
-  const editCash = () =>
-    setSheet({
-      title: 'Cebimdeki nakit',
-      hint: 'Şu an yanında olan parayı say ve yaz. Güncel bakiyen değişmez, yalnızca cep ve banka payı düzelir.',
-      value: Math.max(0, pocket),
-      submit: 'Kaydet',
-      allowZero: true,
-      onSubmit: (v) => setPlanSettings({ ...planSettings, cash: setCash(v, transactions, localToday()) })
-    });
-  const payCard = (id: string, suggested?: number) => {
-    const c = creditCards.find((x) => x.id === id);
-    const item = plan.items.find((i) => i.key === `card-${id}`);
-    if (!c) return;
-    const min = item?.min ?? 0;
-    const full = item?.full ?? c.currentDebt;
-    setSheet({
-      title: `${item?.title ?? `${c.bank} ${c.name}`} ödemesi`,
-      hint: item?.estimated
-        ? 'Bu ayın ekstresi henüz kesilmedi, tutarlar tahmindir. Bankadaki gerçek tutarı yaz.'
-        : 'Bankadan ödediğin tutarı yaz; kartın borcu düşer.',
-      value: suggested ?? (item && !item.done ? Math.max(0, item.amount - item.paid) : 0),
-      options: [...(min > 0 ? [{ label: 'Asgari', value: Math.round(min * 100) / 100 }] : []), ...(full > min ? [{ label: 'Tamamı', value: full }] : [])],
-      submit: 'Ödedim',
-      onSubmit: (v) => {
-        b.payCardDebt(id, v, true, month);
-        celebrate();
-      }
-    });
-  };
   const save = (amount: number) =>
     setSheet({
       title: 'Birikime ayır',
@@ -145,38 +92,17 @@ export const PlanHome: React.FC = () => {
     });
   const payFlexible = async (id: string) => {
     const d = installments.find((i) => i.id === id);
-    if (d && (await ask(`${d.title}: ${money(d.monthlyAmount)} ödendi olarak işaretlensin mi?`, 'Ödendi'))) markPaid([id]);
-  };
-  const markPaid = (ids: string[]) => {
-    ids.forEach((id) => b.markInstallmentPaid(id, undefined, month));
-    celebrate();
+    if (d && (await ask(`${d.title}: ${money(d.monthlyAmount)} ödendi olarak işaretlensin mi?`, 'Ödendi'))) markPaid([id], month);
   };
   const act = (a: NonNullable<Advice['action']>) => {
     if (a.kind === 'setLiving') editLiving();
-    else if (a.kind === 'payCard') payCard(a.id, a.amount);
+    else if (a.kind === 'payCard') payCard(a.id, plan, a.amount);
     else if (a.kind === 'save') save(a.amount);
     else payFlexible(a.id);
   };
   const actionLabel = (a: NonNullable<Advice['action']>) => ({ setLiving: 'Bütçeyi yaz', payCard: 'Ödedim', save: 'Ayır', payFlexible: 'Ödedim' })[a.kind];
 
-  const toggle = async (i: PlanItem) => {
-    if (i.kind === 'card') return payCard(i.refId);
-    if (i.kind === 'rec') return;
-    if (!i.done) return markPaid([i.refId]);
-    const tx = transactions.find((t) => t.installmentInfo?.installmentId === i.refId && budgetMonthOf(t) === month);
-    if (tx && (await ask(`${i.title} ödemesi geri alınsın mı?`, 'Geri al', true))) b.deleteTransaction(tx.id);
-  };
-
-  // Aynı yere aynı gün ödenen taksitler tek satırda toplanır
-  const rows = useMemo(() => {
-    const map = new Map<string, PlanItem[]>();
-    for (const i of plan.items) {
-      if (i.done) continue;
-      const k = i.kind === 'inst' && i.group ? `${i.group}|${i.date}` : i.key;
-      map.set(k, [...(map.get(k) ?? []), i]);
-    }
-    return [...map.entries()].map(([key, items]) => ({ key, items }));
-  }, [plan.items]);
+  const rows = useMemo(() => groupItems(plan.items), [plan.items]);
 
   // Günü belli olmayan borcu bir maaşa yazar ya da aydan çıkarır (null)
   const pickSalary = (key: string, salaryId: string | null) => {
@@ -214,14 +140,6 @@ export const PlanHome: React.FC = () => {
     ]
       .filter(Boolean)
       .join(' · ');
-  // Yaklaşan ve geçen günler yazıyla: "bugün", "yarın", "2 gün geçti"
-  const when = (d: string, flexible = false) => {
-    const left = Math.round((new Date(`${d}T00:00:00`).getTime() - new Date(`${localToday()}T00:00:00`).getTime()) / 86400000);
-    if (flexible) return <span>günü belli değil</span>;
-    const date = `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
-    const text = left < 0 ? `${-left} gün geçti` : left === 0 ? 'bugün' : left === 1 ? 'yarın' : left <= 7 ? `${date}, ${left} gün` : date;
-    return <b className={`font-semibold ${left <= 1 ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-700 dark:text-neutral-300'}`}>{text}</b>;
-  };
   const tile = (i: PlanItem) => (
     <IconTile text={i.kind === 'inst' ? `${i.title} ${installments.find((d) => d.id === i.refId)?.creditor ?? ''}` : i.title} bank={i.kind === 'card' ? creditCards.find((c) => c.id === i.refId)?.bank : undefined} />
   );
@@ -232,7 +150,7 @@ export const PlanHome: React.FC = () => {
       <span className="flex-1 min-w-0">
         <span className="block font-semibold leading-snug">{i.title}</span>
         <span className="block text-xs text-neutral-500">
-          {!nested && !i.done && when(i.date, i.flexible)}
+          {!nested && !i.done && <PayWhen date={i.date} flexible={i.flexible} />}
           {!nested && !i.done && sub(i) ? ' · ' : ''}
           {sub(i)}
         </span>
@@ -245,46 +163,19 @@ export const PlanHome: React.FC = () => {
         {share?.late && <span className="block text-xs text-amber-700 dark:text-amber-400">son günü bu maaştan önce</span>}
       </span>
       <span className="font-bold tabular-nums">{money(share?.amount ?? i.amount)}</span>
-      {circle(i.done, i.done ? `${i.title} ödendi, geri al` : `${i.title} ödendi olarak işaretle`, () => toggle(i), i.kind === 'rec')}
+      {circle(i.done, i.done ? `${i.title} ödendi, geri al` : `${i.title} ödendi olarak işaretle`, () => toggle(i, plan), i.kind === 'rec')}
     </li>
   );
 
   if (empty)
     return (
-      <div className={`${cardBox} max-w-2xl mx-auto space-y-3 text-neutral-900 dark:text-neutral-100`}>
-        <h2 className="text-lg font-bold">Planını kuralım</h2>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          Maaşını, düzenli giderlerini, taksitlerini ve kartlarını bir kez gir. Cebim her ay paranın yetip yetmediğini, neyi ne kadar ödeyeceğini ve ne kadar
-          ayırabileceğini söyler.
-        </p>
-        <label className="block w-full py-3.5 rounded-2xl bg-sky-600 text-white text-center font-bold cursor-pointer focus-within:ring-2 focus-within:ring-sky-300">
-          Kurulum dosyamı yükle
-          <input
-            type="file"
-            className="sr-only"
-            onChange={async (e) => {
-              const input = e.currentTarget;
-              const file = input.files?.[0];
-              if (file) await b.importVaultBackup(file);
-              input.value = '';
-            }}
-          />
-        </label>
-        <p className="text-xs text-neutral-500">Sana gönderilen "cebim-kurulum.json" dosyasını önce telefonuna indir, sonra buradan seç. Dosyan yoksa elle başla:</p>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setActiveTab('installments')} className="px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold">Maaş ve borç ekle</button>
-          <button type="button" onClick={() => setActiveTab('cards')} className="px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold">Kart ekle</button>
-        </div>
+      <div className="max-w-2xl mx-auto">
+        <SetupCard />
       </div>
     );
 
   const visible = showAll ? rows : rows.slice(0, 3);
   const rowSum = (items: PlanItem[]) => items.reduce((s, i) => s + i.amount, 0);
-  const payRow = async (items: PlanItem[]) => {
-    if (items.length === 1) return toggle(items[0]);
-    if ((await ask(`${items[0].group}: ${items.length} taksit (${money(rowSum(items))}) ödendi olarak işaretlensin mi?`, 'Ödendi')))
-      markPaid(items.map((i) => i.refId));
-  };
   // Tek ödeme ya da aynı yere giden taksitlerin açılır satırı
   const payLine = ({ key, items, shares }: { key: string; items: PlanItem[]; shares?: SalaryPart[] }) => {
     const shareOf = (i: PlanItem) => shares?.find((p) => p.item.key === i.key);
@@ -300,14 +191,14 @@ export const PlanHome: React.FC = () => {
             <span className="flex-1 min-w-0">
               <span className="block font-semibold leading-snug">{items[0].group}</span>
               <span className="flex items-center gap-1 text-xs text-neutral-500">
-                {when(items[0].date)} · {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+                <PayWhen date={items[0].date} /> · {items.length} taksit <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
               </span>
               {total < rowSum(items) - 0.5 && <span className="block text-xs font-semibold text-sky-700 dark:text-sky-300">toplam {money(rowSum(items))}, bu kadarı bu maaştan</span>}
               {shares?.some((p) => p.late) && <span className="block text-xs text-amber-700 dark:text-amber-400">son günü bu maaştan önce</span>}
             </span>
             <span className="font-bold tabular-nums">{money(total)}</span>
           </button>
-          {circle(false, `${items[0].group}: hepsini ödendi işaretle`, () => payRow(items))}
+          {circle(false, `${items[0].group}: hepsini ödendi işaretle`, () => payRow(items, plan))}
         </div>
         {open && <ul className="mb-2">{items.map((i) => line(i, true, shareOf(i)))}</ul>}
       </li>
@@ -394,7 +285,6 @@ export const PlanHome: React.FC = () => {
   return (
     <div className="max-w-2xl lg:max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-5 items-start text-neutral-900 dark:text-neutral-100">
       <div className="stagger contents lg:grid lg:gap-5 min-w-0">
-      <BalanceCard balance={planSettings.balance} transactions={transactions} pending={months.filter((m) => m.month <= first)} onEdit={editBalance} cash={planSettings.cash} onWithdraw={withdraw} onEditCash={editCash} />
       {/* Ayın cevabı: kalan para, çubuk + 12 ay */}
       <section className="hero order-1 rounded-3xl text-white overflow-hidden">
         <div className="px-5 pt-5">
@@ -402,7 +292,7 @@ export const PlanHome: React.FC = () => {
             <span className="font-semibold text-sky-100">{monthLabel(month)}</span>
             <span className={`px-3 py-1 rounded-full font-semibold ${plan.free < 0 ? 'bg-rose-300 text-rose-950' : 'bg-lime-300 text-sky-950'}`}>{verdict}</span>
           </p>
-          <p className="mt-3 text-sm text-sky-100">{plan.free < 0 ? 'Eksik kalıyor' : 'Sana kalan'}</p>
+          <p className="mt-3 text-sm text-sky-100">{plan.free < 0 ? 'Ay sonunda eksik kalan' : 'Ay sonunda kalan'}</p>
           <p className={`text-4xl font-bold tracking-tight tabular-nums ${plan.free < 0 ? 'text-rose-300' : ''}`}>
             <CountUp value={plan.free} format={(v) => `${Math.round(v) < 0 ? '−' : ''}${money(Math.abs(v))}`} />
           </p>
@@ -572,7 +462,7 @@ export const PlanHome: React.FC = () => {
               {sumRow('Bütün ödemelerden sonra', plan.income - plan.due)}
               {plan.living > 0 && sumRow('Yaşam bütçesi', -plan.living)}
               {plan.otherPaid + plan.saved > 0 && sumRow('Diğer borç ve birikim', -(plan.otherPaid + plan.saved))}
-              {sumRow(plan.free < 0 ? 'Eksik' : 'Sana kalan', plan.free, true)}
+              {sumRow(plan.free < 0 ? 'Eksik' : 'Ay sonunda kalan', plan.free, true)}
             </dl>
           </>
         )}
@@ -606,13 +496,8 @@ export const PlanHome: React.FC = () => {
         )}
       </section>
 
-      {plan.month >= monthKeyOf(new Date()) && (
-        <CardPayPlan data={data} month={month} onChange={(fullCards) => {
-            // Buradan yapılan seçim, planda elle yazılan kart tutarlarının yerine geçer
-            const mine = planSettings.myPlan?.[month];
-            setPlanSettings({ ...planSettings, fullCards, ...(mine?.cards ? { myPlan: { ...planSettings.myPlan, [month]: { salary: mine.salary } } } : {}) });
-          }} />
-      )}
+      {/* Bu ayın kart seçimi Kartlar sayfasındadır; gelecek aylar buradan seçilir */}
+      {month > first && <CardPayPlan month={month} />}
 
       {flex.length > 0 && payable && (
         <section className={`${cardBox} order-5`}>
@@ -664,7 +549,7 @@ export const PlanHome: React.FC = () => {
       {planning && (
         <PayPlanner data={data} plan={plan} onClose={() => setPlanning(false)} onSave={(v) => { setPlanSettings({ ...planSettings, ...v }); setShowSalaries(true); }} />
       )}
-      {sheet && <AmountSheet state={sheet} onClose={() => setSheet(null)} />}
+      {sheet}
     </div>
   );
 };

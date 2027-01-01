@@ -10,7 +10,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronRight } from 'lucide-react';
 
 const money = (v: number) => `${v < 0 ? '−' : ''}${formatCurrency(Math.round(Math.abs(v)), 'TRY')}`;
 
-function useNetWorth() {
+export function useNetWorth() {
   const { planSettings, transactions, assets, savingsGoals, creditCards, installments, assetHistory } = useBudget();
   return useMemo(
     () =>
@@ -85,7 +85,7 @@ export const NetWorthCard: React.FC = () => {
         </ul>
         {(!n.hasBalance || n.missingPrice) && (
           <p className="py-2 text-xs text-amber-700 dark:text-amber-400">
-            {!n.hasBalance && 'Plan’da güncel bakiyeni yazarsan hesabındaki para da sayılır. '}
+            {!n.hasBalance && 'Ana sayfada elindeki parayı yazarsan hesabındaki para da sayılır. '}
             {n.missingPrice && 'Bazı altın/döviz fiyatları alınamadı; Birikim sekmesini açınca tamamlanır.'}
           </p>
         )}

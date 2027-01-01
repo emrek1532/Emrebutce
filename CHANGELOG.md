@@ -3,6 +3,11 @@
 Sürüm numarası `package.json` → `"version"` alanındadır ve uygulamada sol menünün altında (telefonda sağ üstte) görünür.
 Yeni sürümde bu alanı ve aşağıdaki listeyi güncelleyin: hata düzeltmesi → 1.1.**1**, yeni özellik → 1.**2**.0, büyük değişiklik → **2**.0.0.
 
+## 3.0.0 — 1 Ocak 2027
+- Yeni ana sayfa: tek büyük rakam "ay sonuna kadar harcayabilirsin", sıradaki 3 ödeme ve her bölüme tek dokunuşla giden kutular (Harcamalar, Araçlarım, Kartlar, Fatura & taksit, Birikim, Aylık plan, Raporlar). "Diğer" menüsü kalktı, ayarlar sağ üstteki çarkta
+- Telefonun geri tuşu ana sayfaya döner; alttaki "Ara / sor" ile bütün kayıtlarda arama yapılır ya da bütçeye soru sorulur
+- Araçlarım'da yakıt, tamir ve bakım tek dokunuş; maaş planı ve 12 ay "Aylık plan"da, kart ödeme seçenekleri Kartlar sayfasında
+
 ## 2.16.0 — 1 Ocak 2027
 - Yeni Araçlarım menüsü: araç başına yakıt, bakım, tamir, sigorta, MTV; yıllık toplam ve sıradaki ödemeler. Yılda bir gelen ödemeler (kasko, okul kaydı) Borçlar'dan da girilir: ayı gelince plana yazılır, ayda ne ayırman gerektiği görünür
 - İade: harcama girerken "İade"ye dokun ya da karttan "Bu karta iade geldi"; kart borcu ve o kategorinin harcaması azalır
