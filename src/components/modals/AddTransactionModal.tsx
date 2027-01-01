@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { Currency, PaymentMethod, Transaction, TransactionType } from '../../types/budget';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from '../../data/initialData';
-import { X, ArrowDownCircle, ArrowUpCircle, Mic, Square, PiggyBank, MessageSquareText } from 'lucide-react';
+import { X, ArrowDownCircle, ArrowUpCircle, Mic, Square, PiggyBank, MessageSquareText, Car } from 'lucide-react';
 import { parseBankSms } from '../../utils/smsParser';
 import { guessExpenseCategory } from '../../utils/voiceTransaction';
 import { categoriesByUse, lastMember, localToday, rememberMember } from '../../utils/quickEntry';
@@ -13,6 +13,7 @@ import { useActiveTab } from '../../utils/activeTab';
 import { PayPicker } from '../common/PayPicker';
 import { entryMonth } from '../../utils/monthPlan';
 import { monthLabel } from '../common/MonthSwitcher';
+import { defaultKind, kindOf, VEHICLE_CATEGORIES, VEHICLE_KINDS } from '../../utils/vehicles';
 import { showAmount } from '../../utils/amountInput';
 import { learnedCategory } from '../../utils/categoryMemory';
 import { isVoiceSupported, listenOnce, parseVoiceTransaction, VoiceSession } from '../../utils/voiceTransaction';
@@ -24,7 +25,7 @@ interface Props {
   // Pencere açılır açılmaz dinlemeye başla (mikrofon kısayolu)
   startWithVoice?: boolean;
   // Paylaşılan SMS gibi dışarıdan gelen hazır alanlar (yeni işlemde)
-  prefill?: Partial<Pick<Transaction, 'type' | 'amount' | 'description' | 'date' | 'paymentMethod' | 'cardId'>> | null;
+  prefill?: Partial<Pick<Transaction, 'type' | 'amount' | 'description' | 'date' | 'paymentMethod' | 'cardId' | 'refund' | 'vehicleId' | 'vehicleKind'>> | null;
 }
 
 const numAmountPreview = (text: string, n: number) => {
@@ -40,7 +41,7 @@ export const AddTransactionModal: React.FC<Props> = ({
   startWithVoice,
   prefill
 }) => {
-  const { addTransaction, updateTransaction, familyMembers, savingsGoals, creditCards, transactions, setSelectedMonth, currency: activeCurrency } = useBudget();
+  const { vehicles, addTransaction, updateTransaction, familyMembers, savingsGoals, creditCards, transactions, setSelectedMonth, currency: activeCurrency } = useBudget();
   // Yeni işlem kısa formla açılır; "Detay" tüm alanları gösterir
   const [details, setDetails] = useState(false);
   // Altın/döviz alışı düzenlenirken de miktar ve ödenen TL birlikte sorulur
@@ -53,7 +54,11 @@ export const AddTransactionModal: React.FC<Props> = ({
   const [smsNote, setSmsNote] = useState<string | null>(null);
 
   const [type, setType] = useState<TransactionType>(editTransaction?.type || 'expense');
-  const [amount, setAmount] = useState<string>(editTransaction ? String(editTransaction.amount) : '');
+  const [amount, setAmount] = useState<string>(editTransaction ? String(Math.abs(editTransaction.amount)) : '');
+  // İade: tutar artı yazılır, kayda eksi geçer (harcama ve kart borcu azalır)
+  const [refund, setRefund] = useState(false);
+  const [vehicleId, setVehicleId] = useState('');
+  const [vehicleKind, setVehicleKind] = useState('');
   const [currency, setCurrency] = useState<Currency>(editTransaction?.currency || activeCurrency);
   const [category, setCategory] = useState<string>(
     editTransaction?.category || (type === 'expense' ? 'Diğer Harcamalar' : INCOME_CATEGORIES[0])
@@ -86,11 +91,14 @@ export const AddTransactionModal: React.FC<Props> = ({
     // Birikim sekmesindeyken + doğrudan birikimle açılır
     const t = editTransaction?.type || (activeTab === 'goals' && !startWithVoice && !prefill ? 'saving' : 'expense');
     setType(t);
-    setAmount(editTransaction ? String(editTransaction.amount) : '');
+    setAmount(editTransaction ? String(Math.abs(editTransaction.amount)) : '');
+    setRefund(!!editTransaction?.refund);
+    setVehicleId(editTransaction?.vehicleId ?? '');
+    setVehicleKind(editTransaction?.vehicleKind ?? '');
     setCurrency(editTransaction?.currency || activeCurrency);
     setCategory(editTransaction?.category || defaultCategory(t));
     setMember(editTransaction?.member || lastMember(familyMembers.map((m) => m.name)) || familyMembers[0]?.name || 'Ortak');
-    setDetails(!!prefill);
+    setDetails(!!prefill && !prefill.refund && !prefill.vehicleId);
     setDate(editTransaction?.date || localToday());
     setDescription(editTransaction?.description || '');
     setPaymentMethod(editTransaction?.paymentMethod || (creditCards.length === 0 ? 'Nakit' : 'Kredi Kartı'));
@@ -135,6 +143,17 @@ export const AddTransactionModal: React.FC<Props> = ({
     }
     if (d.paymentMethod) setPaymentMethod(d.paymentMethod);
     if (d.cardId) setCardId(d.cardId);
+    if (d.refund) setRefund(true);
+    if (d.vehicleId) pickVehicle(d.vehicleId, d.vehicleKind);
+  };
+
+  const pickVehicle = (id: string, kind = '') => {
+    const k = kindOf(kind || defaultKind(category)).id;
+    setVehicleId(id);
+    if (!id) return;
+    setVehicleKind(k);
+    setCategory(kindOf(k).category);
+    setCategoryTouched(true);
   };
 
   const fillFromSms = (text: string) => {
@@ -232,13 +251,22 @@ export const AddTransactionModal: React.FC<Props> = ({
     }
 
     // Açıklama yazılmadıysa kategori adı kullanılır
-    const text = description.trim() || category;
+    const vehicle = type === 'expense' ? vehicles.find((v) => v.id === vehicleId) : undefined;
+    const isRefund = type === 'expense' && refund;
+    const text = description.trim() || `${vehicle ? `${vehicle.name} · ${vehicleKind}` : category}${isRefund ? ' iadesi' : ''}`;
+    // Silinmiş araca ait eski kaydın bağı düzenlerken kopmaz
+    const extra = {
+      refund: isRefund || undefined,
+      vehicleId: type === 'expense' && vehicleId ? vehicleId : undefined,
+      vehicleKind: type === 'expense' && vehicleId ? vehicleKind : undefined
+    };
 
     if (editTransaction) {
       updateTransaction({
         ...editTransaction,
         type,
-        amount: numAmount,
+        ...extra,
+        amount: isRefund ? -numAmount : numAmount,
         currency,
         category,
         member,
@@ -250,7 +278,7 @@ export const AddTransactionModal: React.FC<Props> = ({
         goalId: type === 'saving' && goalId ? goalId : undefined,
         cardId: type === 'expense' && paymentMethod === 'Kredi Kartı' && cardId ? cardId : undefined,
         installmentInfo:
-          type === 'expense' && paymentMethod === 'Kredi Kartı' && cardInstallments > 1
+          type === 'expense' && !isRefund && paymentMethod === 'Kredi Kartı' && cardInstallments > 1
             ? { current: 1, total: cardInstallments }
             : editTransaction?.installmentInfo?.installmentId
             ? editTransaction.installmentInfo
@@ -262,7 +290,8 @@ export const AddTransactionModal: React.FC<Props> = ({
       setSelectedMonth(budgetKey);
       addTransaction({
         type,
-        amount: numAmount,
+        ...extra,
+        amount: isRefund ? -numAmount : numAmount,
         currency,
         category,
         member,
@@ -274,7 +303,7 @@ export const AddTransactionModal: React.FC<Props> = ({
         goalId: type === 'saving' && goalId ? goalId : undefined,
         cardId: type === 'expense' && paymentMethod === 'Kredi Kartı' && cardId ? cardId : undefined,
         installmentInfo:
-          type === 'expense' && paymentMethod === 'Kredi Kartı' && cardInstallments > 1
+          type === 'expense' && !isRefund && paymentMethod === 'Kredi Kartı' && cardInstallments > 1
             ? { current: 1, total: cardInstallments }
             : undefined
       });
@@ -285,6 +314,39 @@ export const AddTransactionModal: React.FC<Props> = ({
 
   const currentCategoryList = categoriesFor(type);
   const sortedCategories = categoriesByUse(currentCategoryList, transactions, type);
+  const chip = (on: boolean) => `shrink-0 h-10 px-3.5 rounded-full text-sm font-semibold ${on ? 'bg-sky-700 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`;
+  // Araç kategorilerinde hangi araç ve ne gideri olduğu da sorulur (tekrar dokununca bağ kalkar)
+  const vehiclePicker = type === 'expense' && vehicles.length > 0 && (vehicleId || VEHICLE_CATEGORIES.includes(category)) ? (
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4" role="group" aria-label="Hangi araç?">
+        <Car className="w-5 h-5 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
+        {vehicles.map((v) => (
+          <button key={v.id} type="button" aria-pressed={vehicleId === v.id} onClick={() => pickVehicle(vehicleId === v.id ? '' : v.id, vehicleKind)} className={chip(vehicleId === v.id)}>
+            {v.name}
+          </button>
+        ))}
+      </div>
+      {vehicleId && (
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4" role="group" aria-label="Ne gideri?">
+          {VEHICLE_KINDS.map((k) => (
+            <button key={k.id} type="button" aria-pressed={vehicleKind === k.id} onClick={() => pickVehicle(vehicleId, k.id)} className={chip(vehicleKind === k.id)}>
+              {k.id}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  ) : null;
+  const refundToggle = type === 'expense' ? (
+    <button
+      type="button"
+      aria-pressed={refund}
+      onClick={() => setRefund(!refund)}
+      className={`h-10 px-3.5 rounded-full text-sm font-semibold ${refund ? 'bg-emerald-700 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
+    >
+      İade
+    </button>
+  ) : null;
   const pill = 'h-10 min-w-0 px-3 rounded-full bg-neutral-100 dark:bg-neutral-800 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500';
 
   return (
@@ -358,6 +420,7 @@ export const AddTransactionModal: React.FC<Props> = ({
                 }}
               />
             )}
+            {!(type === 'expense' && vehicleId) && (
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4" role="group" aria-label="Kategori">
               {sortedCategories.map((cat) => (
                 <button
@@ -374,6 +437,8 @@ export const AddTransactionModal: React.FC<Props> = ({
                 </button>
               ))}
             </div>
+            )}
+            {vehiclePicker}
             <input
               type="text"
               aria-label="Açıklama"
@@ -385,7 +450,8 @@ export const AddTransactionModal: React.FC<Props> = ({
             />
             <div className="flex items-center gap-1.5 text-sm">
               <input type="date" aria-label="Tarih" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${pill} flex-1`} />
-              {type === 'expense' && paymentMethod === 'Kredi Kartı' ? (
+              {refundToggle}
+              {type === 'expense' && !refund && paymentMethod === 'Kredi Kartı' ? (
                 <select aria-label="Taksit" value={cardInstallments} onChange={(e) => setCardInstallments(Number(e.target.value))} className={pill}>
                   <option value={1}>Peşin</option>
                   {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
@@ -402,7 +468,7 @@ export const AddTransactionModal: React.FC<Props> = ({
             {monthPicker}
             <AmountKeys value={amount} onChange={setAmount} />
             <button type="submit" disabled={!(Number(amount) > 0)} className="w-full h-12 text-base font-bold rounded-2xl bg-lime-300 text-sky-950 disabled:opacity-50">
-              {Number(amount) > 0 ? `${showAmount(amount)} ₺ kaydet` : 'Tutarı yaz'}
+              {Number(amount) > 0 ? `${showAmount(amount)} ₺ ${type === 'expense' && refund ? 'iadeyi ' : ''}kaydet` : 'Tutarı yaz'}
             </button>
           </>
           ) : (
@@ -606,6 +672,8 @@ export const AddTransactionModal: React.FC<Props> = ({
             </div>
           </div>
 
+          {vehiclePicker}
+
           {/* Date & Payment Method */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -632,7 +700,10 @@ export const AddTransactionModal: React.FC<Props> = ({
 
           {type === 'expense' && (
             <div>
-              <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">Neyle ödedin? (kart seçersen borcu o karta eklenir)</p>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300">{refund ? 'Para nereye iade edildi? (kart seçersen borcu azalır)' : 'Neyle ödedin? (kart seçersen borcu o karta eklenir)'}</p>
+                {refundToggle}
+              </div>
               <PayPicker
                 cards={creditCards}
                 method={paymentMethod}
@@ -645,7 +716,7 @@ export const AddTransactionModal: React.FC<Props> = ({
             </div>
           )}
 
-          {type === 'expense' && paymentMethod === 'Kredi Kartı' && creditCards.length > 0 && (
+          {type === 'expense' && !refund && paymentMethod === 'Kredi Kartı' && creditCards.length > 0 && (
             <div>
               <div className="mt-2 flex items-center gap-2">
                 <label className="text-xs font-medium text-neutral-700 dark:text-neutral-300">Taksit</label>

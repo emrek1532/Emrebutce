@@ -1,6 +1,6 @@
 import { ask } from '../utils/ask';
 import { notify } from '../utils/notice';
-import { moveSpending, paidCardOf, payCard, undoCardPayment } from '../utils/cardMoves';
+import { moveSpending, paidCardOf, payCard, refundParts, undoCardPayment } from '../utils/cardMoves';
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   Transaction,
@@ -13,6 +13,8 @@ import {
   AssetHolding,
   AssetSnapshot,
   PlanSettings,
+  Vehicle,
+  NetSnapshot,
   BudgetNotification,
   Currency,
   CloudVaultPayload
@@ -42,6 +44,9 @@ import {
 } from '../utils/cloudStore';
 import { readShareLinkFromLocation } from '../utils/shareLink';
 import { recurringAmount, payMonthFor } from '../utils/monthPlan';
+import { isDueIn, isYearly, nextPayment } from '../utils/yearly';
+import { addNetSnapshot } from '../utils/netWorth';
+import { localToday } from '../utils/quickEntry';
 import { cutStatement, lastStatementKey } from '../utils/cardStatement';
 import { budgetMonthOf, isCashExpense, isSpending, monthKeyOf, shiftMonthKey } from '../utils/budgetMonth';
 import { readXlsx } from '../utils/xlsxReader';
@@ -119,11 +124,18 @@ interface BudgetContextValue {
   assets: AssetHolding[];
   assetHistory: AssetSnapshot[];
   recordAssetSnapshot: (totalTl: number) => void;
+  netHistory: NetSnapshot[];
+  recordNet: (net: number, hasBalance: boolean) => void;
+  vehicles: Vehicle[];
+  saveVehicle: (v: Omit<Vehicle, 'id'> & { id?: string }) => void;
+  deleteVehicle: (id: string) => void;
   saveAsset: (asset: Omit<AssetHolding, 'id' | 'updatedAt'> & { id?: string }) => void;
   deleteAsset: (id: string) => void;
   addRecurring: (item: Omit<RecurringItem, 'id'>) => void;
   updateRecurring: (item: RecurringItem) => void;
   deleteRecurring: (id: string) => void;
+  // Yıllık ödemeyi (month: ödeme ayı) bugün ödendi olarak yazar; gününden önce ödenince de kullanılır
+  payRecurringNow: (id: string, month: string, amount: number) => void;
   deleteInstallment: (id: string) => void;
   // month: ödemenin sayılacağı bütçe ayı (boşsa bu ay)
   markInstallmentPaid: (id: string, period?: number, month?: string) => void;
@@ -174,6 +186,8 @@ const LS_CARDS = 'ailve_cards_v5';
 const LS_RECURRING = 'ailve_recurring_v5';
 const LS_ASSETS = 'cebim_assets_v1';
 const LS_ASSET_HISTORY = 'cebim_asset_history_v1';
+const LS_VEHICLES = 'cebim_vehicles_v1';
+const LS_NET = 'cebim_net_history_v1';
 const LS_PLAN = 'cebim_plan_settings_v1';
 const LS_CURRENCY = 'ailve_currency_v5';
 const LS_SYNC = 'ailve_sync_v5';
@@ -224,6 +238,22 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [assetHistory, setAssetHistory] = useState<AssetSnapshot[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(LS_ASSET_HISTORY) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const [vehicles, setVehicles] = useState<Vehicle[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(LS_VEHICLES) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const [netHistory, setNetHistory] = useState<NetSnapshot[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(LS_NET) || '[]');
     } catch {
       return [];
     }
@@ -348,6 +378,14 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     localStorage.setItem(LS_ASSET_HISTORY, JSON.stringify(assetHistory));
   }, [assetHistory]);
+
+  useEffect(() => {
+    localStorage.setItem(LS_VEHICLES, JSON.stringify(vehicles));
+  }, [vehicles]);
+
+  useEffect(() => {
+    localStorage.setItem(LS_NET, JSON.stringify(netHistory));
+  }, [netHistory]);
 
   useEffect(() => {
     localStorage.setItem(LS_PLAN, JSON.stringify(planSettings));
@@ -545,6 +583,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (payload.assets) setAssets(payload.assets);
     if (payload.assetHistory) setAssetHistory(payload.assetHistory);
     if (payload.planSettings) setPlanSettings(payload.planSettings);
+    if (payload.vehicles) setVehicles(payload.vehicles);
+    if (payload.netHistory) setNetHistory(payload.netHistory);
     if (payload.currency) setCurrencyState(payload.currency);
   };
 
@@ -601,6 +641,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     assets,
     assetHistory,
     planSettings,
+    vehicles,
+    netHistory,
     currency
   });
 
@@ -705,6 +747,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     assets,
     assetHistory,
     planSettings,
+    vehicles,
+    netHistory,
     currency,
     effectiveDevice
   ]);
@@ -819,7 +863,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const id = `rec-${r.id}-${mk}`;
         // Atlanan ay, kalemin sayıldığı bütçe ayına göre tutulur
         const budgetMonth = carry ? shiftMonthKey(mk, 1) : mk;
-        if (date > todayStr || existing.has(id) || counted.has(`${r.id}|${budgetMonth}`) || r.skipMonths?.includes(budgetMonth)) continue;
+        if (date > todayStr || existing.has(id) || counted.has(`${r.id}|${budgetMonth}`) || r.skipMonths?.includes(budgetMonth) || !isDueIn(r, budgetMonth)) continue;
         // Aynı gelir o bütçe ayına zaten elle girildiyse (yakın tutar) ikinci kez ekleme
         if (
           r.type === 'income' &&
@@ -845,6 +889,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           paymentMethod: r.paymentMethod,
           cardId: r.type === 'expense' && r.paymentMethod === 'Kredi Kartı' ? r.cardId : undefined,
           isRecurring: true,
+          vehicleId: r.vehicleId,
+          vehicleKind: r.vehicleKind,
           createdAt: new Date().toISOString()
         });
       }
@@ -932,6 +978,37 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, [creditCards]);
 
+  // Yıllık ödemeye bir ay kala uygulama içi bildirim (ödeme başına bir kez)
+  useEffect(() => {
+    let dismissed: string[] = [];
+    try {
+      dismissed = JSON.parse(localStorage.getItem(LS_DISMISSED) || '[]');
+    } catch {
+      /* yoksay */
+    }
+    const soon = recurring.flatMap((r) => {
+      if (!r.active || r.type !== 'expense' || !isYearly(r)) return [];
+      const next = nextPayment(r, transactions);
+      const days = next ? Math.round((Date.parse(next.date) - Date.parse(localToday())) / 86400000) : -1;
+      return next && days >= 0 && days <= 30 ? [{ r, next, days }] : [];
+    });
+    if (soon.length === 0) return;
+    setNotifications((prev) => {
+      const ids = new Set([...prev.map((n) => n.id), ...dismissed]);
+      const add: BudgetNotification[] = soon
+        .map(({ r, next, days }) => ({
+          id: `yearly-${r.id}-${next.month}`,
+          type: 'yearly_reminder' as const,
+          title: `${r.title}: ${days === 0 ? 'bugün' : `${days} gün kaldı`}`,
+          message: `${formatCurrency(next.amount, 'TRY')} · ${next.date.split('-').reverse().join('.')}. Tutar değiştiyse Borçlar sekmesinde düzelt.`,
+          timestamp: new Date().toISOString(),
+          read: false
+        }))
+        .filter((n) => !ids.has(n.id));
+      return add.length ? [...add, ...prev] : prev;
+    });
+  }, [recurring, transactions]);
+
   // Eski varsayılan isim "Şakir (Ben)" -> "Emre". Buluttan eski adla gelen veri de düzeltilir;
   // değişiklik normal eşitlemeyle diğer cihazlara gider.
   useEffect(() => {
@@ -968,7 +1045,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       syncToCloud();
     }, PUSH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [transactions, categoryLimits, savingsGoals, familyMembers, installments, creditCards, recurring, assets, assetHistory, planSettings, currency, syncConfig.autoSync, syncToCloud]);
+  }, [transactions, categoryLimits, savingsGoals, familyMembers, installments, creditCards, recurring, assets, assetHistory, planSettings, vehicles, netHistory, currency, syncConfig.autoSync, syncToCloud]);
 
   // Diğer cihazların değişikliklerini al: açılışta, sekmeye dönünce ve düzenli aralıklarla
   useEffect(() => {
@@ -1063,6 +1140,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       assets,
       assetHistory,
       planSettings,
+      vehicles,
+      netHistory,
       currency
     };
     const encrypted = await encryptData(payload, syncConfig.passphrase);
@@ -1181,6 +1260,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (decrypted.assets) setAssets(decrypted.assets);
           if (decrypted.assetHistory) setAssetHistory(decrypted.assetHistory);
           if (decrypted.planSettings) setPlanSettings(decrypted.planSettings);
+          if (decrypted.vehicles) setVehicles(decrypted.vehicles);
+          if (decrypted.netHistory) setNetHistory(decrypted.netHistory);
           if (decrypted.currency) setCurrencyState(decrypted.currency);
           // Restored data must be uploaded on the next sync, not treated as a remote pull.
           skipNextAutoPushRef.current = false;
@@ -1216,6 +1297,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSavingsGoals(d.savingsGoals ?? []);
         if (d.familyMembers?.length) setFamilyMembers(d.familyMembers);
         setPlanSettings(d.planSettings ?? { livingBudget: 0 });
+        setVehicles(d.vehicles ?? []);
         skipNextAutoPushRef.current = false;
         setDirty(true);
         notify(`${count} kayıt yüklendi. Plan ekranından devam edebilirsin.`);
@@ -1268,9 +1350,13 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   // Transaction mutations
+  // İadenin karttan gerçekte ne kadar borç düşürdüğü kayda yazılır
+  const withRefundParts = <T extends Omit<Transaction, 'id' | 'createdAt'>>(tx: T, card: CreditCardAccount | undefined): T =>
+    tx.refund ? { ...tx, paidParts: card ? refundParts(card, convertCurrency(tx.amount, tx.currency, 'TRY')) : undefined } : tx;
+
   const addTransaction = (tx: Omit<Transaction, 'id' | 'createdAt'>) => {
     const newTx: Transaction = {
-      ...tx,
+      ...withRefundParts(tx, creditCards.find((c) => c.id === tx.cardId)),
       // Toplu ödemede aynı anda birkaç kayıt oluşur; kimlikler çakışmasın
       id: `t-${Date.now()}-${Math.floor(Math.random() * 1e9)}`,
       createdAt: new Date().toISOString()
@@ -1340,6 +1426,12 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newAmount = convertCurrency(next.amount, next.currency, 'TRY');
     const paidCard = creditCards.find((c) => c.id === newPaid);
     if (payChanged) next = { ...next, paidCardId: newPaid, paidParts: paidCard ? payCard(repay(paidCard), newAmount).parts : undefined };
+    const sameRefund = !!old?.refund && !!next.refund && !payChanged && old.cardId === next.cardId;
+    if (next.refund && !sameRefund) {
+      // Eski hali geri alınmış karta göre yeniden hesaplanır
+      const card = creditCards.find((c) => c.id === next.cardId);
+      next = withRefundParts(next, card && moveSpending(card, old, undefined));
+    } else if (old?.refund && !next.refund) next = { ...next, paidParts: undefined };
     // Birikim olmaktan çıkan ya da "geri al" denen alışın varlık bağı kopar
     if (next.assetBuy && !buyOf(next)) next = { ...next, assetBuy: undefined, turnedToAsset: undefined };
     applyAssetBuy(old, next);
@@ -1374,7 +1466,12 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const recId = recMatch[1];
       const month = tx ? budgetMonthOf(tx) : recMatch[2];
       setRecurring((prev) =>
-        prev.map((r) => (r.id === recId ? { ...r, skipMonths: [...(r.skipMonths || []), month].slice(-24) } : r))
+        prev.map((r) => {
+          if (r.id !== recId) return r;
+          // Gününden önce ödenmiş yıllık kalem silinirse asıl ayında yeniden beklenir
+          if (isYearly(r) && recMatch[2] !== month) return { ...r, skipMonths: r.skipMonths?.filter((m) => m !== recMatch[2]) };
+          return { ...r, skipMonths: [...(r.skipMonths || []), month].slice(-24) };
+        })
       );
     }
     // Taksit ödemesi silinirse taksit sayacı da geri alınır
@@ -1521,6 +1618,44 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setRecurring((prev) => prev.filter((r) => r.id !== id));
   };
 
+  const payRecurringNow = (id: string, month: string, amount: number) => {
+    const r = recurring.find((x) => x.id === id);
+    const txId = `rec-${id}-${month}`;
+    if (!r || !(amount > 0) || transactions.some((t) => t.id === txId)) return;
+    const date = localToday();
+    const tx: Transaction = {
+      id: txId,
+      type: 'expense',
+      amount,
+      currency: 'TRY',
+      category: r.category,
+      member: r.member,
+      date,
+      description: r.title,
+      paymentMethod: r.paymentMethod,
+      cardId: r.paymentMethod === 'Kredi Kartı' ? r.cardId : undefined,
+      isRecurring: true,
+      vehicleId: r.vehicleId,
+      vehicleKind: r.vehicleKind,
+      createdAt: new Date().toISOString()
+    };
+    setTransactions((prev) => [tx, ...prev]);
+    applyCardDebt(tx, 1);
+    // Erken ödenen ay bir daha beklenmez; sonraki yıllarda son ödenen tutar esas alınır
+    setRecurring((prev) =>
+      prev.map((x) => (x.id === id ? { ...x, amount, skipMonths: month === date.slice(0, 7) ? x.skipMonths : [...(x.skipMonths || []), month].slice(-24) } : x))
+    );
+  };
+
+  const recordNet = (net: number, hasBalance: boolean) => setNetHistory((prev) => addNetSnapshot(prev, localToday(), net, hasBalance));
+
+  const saveVehicle = (v: Omit<Vehicle, 'id'> & { id?: string }) => {
+    const item: Vehicle = { ...v, id: v.id || `arac-${Date.now()}` };
+    setVehicles((prev) => (prev.some((x) => x.id === item.id) ? prev.map((x) => (x.id === item.id ? item : x)) : [...prev, item]));
+  };
+
+  const deleteVehicle = (id: string) => setVehicles((prev) => prev.filter((v) => v.id !== id));
+
   const deleteInstallment = (id: string) => {
     setInstallments((prev) => prev.filter((i) => i.id !== id));
   };
@@ -1601,7 +1736,7 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const rememberDismissed = (ids: string[]) => {
     try {
       const old: string[] = JSON.parse(localStorage.getItem(LS_DISMISSED) || '[]');
-      localStorage.setItem(LS_DISMISSED, JSON.stringify([...new Set([...old, ...ids.filter((i) => i.startsWith('stmt-'))])].slice(-100)));
+      localStorage.setItem(LS_DISMISSED, JSON.stringify([...new Set([...old, ...ids.filter((i) => i.startsWith('stmt-') || i.startsWith('yearly-'))])].slice(-100)));
     } catch {
       /* yoksay */
     }
@@ -1627,6 +1762,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAssets([]);
     setAssetHistory([]);
     setPlanSettings({ livingBudget: 0 });
+    setVehicles([]);
+    setNetHistory([]);
     setSavingsGoals([]);
     setCategoryLimits([]);
     setNotifications([]);
@@ -1725,6 +1862,12 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     addRecurring,
     updateRecurring,
     deleteRecurring,
+    payRecurringNow,
+    netHistory,
+    recordNet,
+    vehicles,
+    saveVehicle,
+    deleteVehicle,
     deleteInstallment,
     markInstallmentPaid,
     undoInstallmentPayment,

@@ -23,17 +23,18 @@ export const CategoryDonutChart: React.FC<{ compact?: boolean }> = ({ compact = 
 
   // Calculate expenses by category from filteredTransactions
   const expenseMap: Record<string, number> = {};
-  let totalExpense = 0;
 
   transactions.forEach((tx) => {
     if (isSpending(tx) && budgetMonthOf(tx) === selectedMonth) {
       const val = convertCurrency(tx.amount, tx.currency, currency);
       expenseMap[tx.category] = (expenseMap[tx.category] || 0) + val;
-      totalExpense += val;
     }
   });
 
-  const categoryEntries = Object.entries(expenseMap).sort((a, b) => b[1] - a[1]);
+  // İadesi harcamasından çok olan kategori dilim olarak çizilemez
+  const categoryEntries = Object.entries(expenseMap).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+
+  const totalExpense = categoryEntries.reduce((s, [, v]) => s + v, 0);
 
   // Compute angles
   let cumulativeAngle = 0;

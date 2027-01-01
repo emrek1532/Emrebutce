@@ -145,6 +145,21 @@ export const GuideView: React.FC = () => (
       <Row what="Maaş" where="Düzenli gelir olarak bir kez ekle" effect="Her ay günü gelince gelir olarak işlenir. Ay sonunda yatan maaş istersen sonraki aya sayılır." />
       <Row what="Ayın son iki gününde girilen kayıt" where="+ düğmesi" effect="Plan artık sonraki ayı gösterdiği için kayıt da sonraki ayın bütçesine yazılır. Formdaki “Hangi ayın bütçesi?” satırından bu aya çevirebilirsin." />
       <Row
+        what="Aldığımı iade ettim"
+        where="+ → Harcama → tutar → paranın döndüğü kart (ya da Nakit/Banka) → İade. Kısa yol: Kartlar → karta dokun → Bu karta iade geldi"
+        effect="Gelir sayılmaz. Kartın borcu ve seçtiğin kategorinin harcaması iade kadar azalır; nakit/banka iadesinde güncel bakiyen artar. İade kart borcundan fazlaysa borç 0 olur, artan kısım takip edilmez. Ekstreyi sonra yüklersen borç bankadakine eşitlenir."
+      />
+      <Row
+        what="Yılda bir gelen ödeme (kasko, MTV, okul kaydı)"
+        where="Borçlar → Taksit & fatura → Yıllık ödemeler → Ekle (araç içinse Araçlarım'dan): ayı, günü ve tutarı yaz"
+        effect="12 aylık görünümde o aya yazılır, hazır olması için ayda ne kadar ayırman gerektiği görünür ve bir ay kala haber verilir. Günü gelince kendiliğinden gider olur; erken ödersen “Ödedim”e dokunup gerçek tutarı yaz. Ayırma önerisi bilgidir, bütçenden para düşmez."
+      />
+      <Row
+        what="Araç gideri (yakıt, bakım, tamir…)"
+        where="Diğer → Araçlarım → Gider ekle. Ya da + → Harcama → araç kategorisi → aracı seç"
+        effect="Normal harcama gibi bir kez kaydedilir (kartla ödediysen kart borcuna eklenir), ayrıca aracın toplamında görünür. İki yere girme."
+      />
+      <Row
         what="Bankadan nakit çektim"
         where="Plan → Güncel bakiye → Nakit çektim (gider olarak GİRME)"
         effect="Para Bankada'dan Cebimde'ye geçer, güncel bakiyen değişmez. Nakit harcamayı + → Harcama → Nakit ile girince Cebimde azalır. Tutmazsa Cebimde kutusuna dokunup yanındaki parayı yaz. Kutu ortaktır: bütçeyi paylaştığın kişinin nakit harcaması da buradan düşer."
@@ -175,6 +190,12 @@ export const GuideView: React.FC = () => (
         Limit − güncel borç − gelmemiş taksitler (± banka farkı). Bankadakiyle tutmazsa kartı düzenle → "Bankadaki kullanılabilir limit".
       </Formula>
       <Formula name="Kart: Ekstreden kalan / Kalan asgari">Son ekstrenin ödenmemiş kısmı ve son ödeme gününe kadar en az ödenmesi gereken.</Formula>
+      <Formula name="Net durum (Raporlar)">
+        Güncel bakiye + birikim + hedeflerde biriken − kart borçları (gelmemiş taksitler dahil) − kalan taksit ve krediler. Geçen ayın son kaydıyla
+        karşılaştırılır, o yüzden ilk ay karşılaştırma görünmez. Hedefe yazdığın para aynı zamanda varlık olarak da kayıtlıysa iki kez sayılır.
+      </Formula>
+      <Formula name="Yıllık ödeme: ayda ayır">Sıradaki ödemenin tutarı ÷ o aya kalan ay sayısı.</Formula>
+      <Formula name="Araçlarım: yıllık toplam">O yıl araca bağlanan bütün giderler, iadeler düşülmüş. Aylık ortalama, yılın geçen ay sayısına bölünür.</Formula>
       <Formula name="Borçlar: Bu ay kalan">Bu ay daha ödenecek taksit ve sabit giderler. "Bu ayı öde" dedikçe azalır.</Formula>
     </Section>
 
@@ -229,6 +250,10 @@ export const GuideView: React.FC = () => (
       <Formula name="Kart kalan limiti bankadan farklı">Kartı düzenle → "Bankadaki kullanılabilir limit"e bankadaki rakamı yaz; birebir eşitlenir.</Formula>
       <Formula name="Aynı harcama iki kez görünüyor">
         Kart borcunu "Yeni İşlem" ile girdiysen sil ve Kartlar → Borç Öde kullan. Ekstreyi tekrar yüklemek tekrar eklemez.
+      </Formula>
+      <Formula name="Uygulama kilidi">
+        Diğer → Uygulama kilidi (bilgisayarda sol menü): 4 haneli şifre koy, telefonun destekliyorsa parmak izi ya da yüzü de aç. Uygulama açılınca ve bir dakikadan uzun ayrılınca sorar.
+        Yalnızca o cihazda geçerlidir; telefonu eline alanın bütçeni görmesini önler.
       </Formula>
       <Formula name="Rengi değiştirmek">Telefonda Diğer → Renk, bilgisayarda sol menünün altı: lacivert, yeşil ya da mor. Seçim yalnızca o cihazda geçerlidir.</Formula>
       <Formula name="Harcama yanlış karta yazıldı">İşlemler'de kayda dokun → kartı değiştir; kart borçları kendiliğinden düzelir.</Formula>

@@ -47,6 +47,9 @@ export function mergeVault(
     // Eski sürüm kullanan cihaz bu alanı göndermez; o zaman buradaki korunur
     planSettings:
       !remote.planSettings || (b && JSON.stringify(local.planSettings) !== JSON.stringify(b.planSettings)) ? local.planSettings : remote.planSettings,
+    // Eski sürüm bu listeleri bilmez ve göndermez; o zaman buradakiler korunur
+    vehicles: remote.vehicles ? mergeList(b?.vehicles, local.vehicles, remote.vehicles) : local.vehicles,
+    netHistory: remote.netHistory ? mergeList(b?.netHistory, local.netHistory, remote.netHistory).sort((x, y) => x.id.localeCompare(y.id)) : local.netHistory,
     currency: b && local.currency !== b.currency ? local.currency : remote.currency
   };
 }

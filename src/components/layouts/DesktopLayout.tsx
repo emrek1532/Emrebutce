@@ -7,18 +7,20 @@ import { PlanHome } from '../home/PlanHome';
 import { TxHeader } from '../common/TxHeader';
 import { AskBox } from '../common/AskBox';
 import { StatCards } from '../home/StatCards';
+import { NetWorthCard } from '../common/NetWorthCard';
 import { MonthSelect } from '../home/MonthSelect';
 import { AddTransactionModal } from '../modals/AddTransactionModal';
 import { Sidebar } from './Sidebar';
 import { TABS, useActiveTab } from '../../utils/activeTab';
 import { Bell, Download, Moon, Plus, Sparkles, Sun } from 'lucide-react';
 
-import { ChartsPanel, GoalsView, GuideView, InstallmentsView } from './lazyViews';
+import { ChartsPanel, GoalsView, GuideView, InstallmentsView, VehiclesView } from './lazyViews';
 
 interface Props {
   onOpenSync: () => void;
   onOpenNotifications: () => void;
   onOpenShare: () => void;
+  onOpenLock: () => void;
 }
 
 const TITLES: Record<string, [string, string]> = {
@@ -27,11 +29,12 @@ const TITLES: Record<string, [string, string]> = {
   cards: ['Kredi Kartları', 'Ekstre borcu, asgari ödeme ve kalan limit'],
   installments: ['Borçlar', 'Taksitler, krediler ve düzenli ödemeler'],
   goals: ['Birikim & Hedefler', 'Altın, döviz, TL birikimi ve hedefler'],
+  vehicles: ['Araçlarım', 'Yakıt, bakım, tamir, sigorta, MTV: araç başına ne harcadın?'],
   guide: ['Kullanım Kılavuzu', 'Neyi nereye girmeli, rakamlar nasıl hesaplanır']
 };
 
 // Tablet ve bilgisayar düzeni: solda menü, üstte selamlama ve araçlar (telefonda MobileLayout)
-export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications, onOpenShare }) => {
+export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications, onOpenShare, onOpenLock }) => {
   const { filteredTransactions, exportCsv, familyMembers, notifications, darkMode, toggleDarkMode } = useBudget();
   const [activeTab] = useActiveTab();
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
@@ -52,7 +55,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
 
   return (
     <div className="min-h-screen text-neutral-900 dark:text-neutral-100 flex">
-      <Sidebar onOpenSync={onOpenSync} onOpenShare={onOpenShare} />
+      <Sidebar onOpenSync={onOpenSync} onOpenShare={onOpenShare} onOpenLock={onOpenLock} />
 
       <div className="flex-1 min-w-0">
         <header className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-3 flex flex-wrap items-center justify-between gap-4">
@@ -134,6 +137,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
 
           {activeTab === 'reports' && (
             <div className="space-y-5">
+              <NetWorthCard />
               <StatCards />
               <ChartsPanel />
             </div>
@@ -147,6 +151,7 @@ export const DesktopLayout: React.FC<Props> = ({ onOpenSync, onOpenNotifications
           )}
           {activeTab === 'cards' && <InstallmentsView section="cards" />}
           {activeTab === 'goals' && <GoalsView />}
+          {activeTab === 'vehicles' && <VehiclesView />}
           {activeTab === 'guide' && <GuideView />}
           </Suspense>
         </main>

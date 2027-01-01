@@ -9,6 +9,8 @@ import { VaultSetupModal } from './components/modals/VaultSetupModal';
 import { AddTransactionModal } from './components/modals/AddTransactionModal';
 import { parseBankSms } from './utils/smsParser';
 import { AskDialog } from './components/common/AskDialog';
+import { LockGate, LockSettings } from './components/common/AppLock';
+import { useNetSnapshot } from './components/common/NetWorthCard';
 import { TopBanner } from './components/common/TopBanner';
 
 const SharePhoneModal = lazy(() => import('./components/modals/SharePhoneModal').then((m) => ({ default: m.SharePhoneModal })));
@@ -42,8 +44,10 @@ const useReminderSync = () => {
 const AppContent: React.FC = () => {
   const { effectiveDevice } = useBudget();
   useReminderSync();
+  useNetSnapshot();
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isLockOpen, setIsLockOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const { creditCards } = useBudget();
   const shared = SHARED_TEXT;
@@ -69,12 +73,14 @@ const AppContent: React.FC = () => {
           onOpenSync={() => setIsSyncModalOpen(true)}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onOpenShare={() => setIsShareModalOpen(true)}
+          onOpenLock={() => setIsLockOpen(true)}
         />
       ) : (
         <DesktopLayout
           onOpenSync={() => setIsSyncModalOpen(true)}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onOpenShare={() => setIsShareModalOpen(true)}
+          onOpenLock={() => setIsLockOpen(true)}
         />
       )}
 
@@ -98,6 +104,8 @@ const AppContent: React.FC = () => {
         </Suspense>
       )}
 
+      {isLockOpen && <LockSettings onClose={() => setIsLockOpen(false)} />}
+
       <VaultSetupModal />
 
       <AddTransactionModal isOpen={sharedOpen} onClose={() => setSharedOpen(false)} prefill={sharedDraft} />
@@ -109,7 +117,9 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <BudgetProvider>
-      <AppContent />
+      <LockGate>
+        <AppContent />
+      </LockGate>
     </BudgetProvider>
   );
 }

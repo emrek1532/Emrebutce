@@ -1,7 +1,9 @@
-import type { TransactionType } from '../types/budget';
+import type { Transaction } from '../types/budget';
 
 // İşlem türüne göre renk ve işaret (gelir mavi +, gider kırmızı -, birikim turuncu)
-export function txTone(type: TransactionType) {
+export function txTone({ type, refund }: Pick<Transaction, 'type' | 'refund'>) {
+  // İade eksi tutarla saklanır, ekranda artı görünür
+  if (refund) return { sign: '+', text: 'text-emerald-600 dark:text-emerald-400', badge: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400' };
   if (type === 'income') {
     return { sign: '+', text: 'text-sky-600 dark:text-sky-400', badge: 'bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400' };
   }

@@ -15,8 +15,8 @@ export const MemberSplitCard: React.FC = () => {
       if (!isSpending(t) || budgetMonthOf(t) !== selectedMonth) continue;
       map.set(t.member || 'Ortak', (map.get(t.member || 'Ortak') ?? 0) + convertCurrency(t.amount, t.currency, currency));
     }
-    const total = [...map.values()].reduce((s, v) => s + v, 0);
-    return { total, list: [...map.entries()].sort((a, b) => b[1] - a[1]) };
+    const list = [...map.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    return { total: list.reduce((s, [, v]) => s + v, 0), list };
   }, [transactions, selectedMonth, currency]);
   const color = (name: string) => familyMembers.find((m) => m.name === name)?.color ?? '#94a3b8';
 

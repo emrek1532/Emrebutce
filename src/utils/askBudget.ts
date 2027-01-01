@@ -2,6 +2,8 @@
 // kalemlerin ve hangi ölçünün sorulduğunu seçer, toplamı burada kesin olarak hesaplarız.
 import type { CreditCardAccount, InstallmentDebt, RecurringItem, Transaction } from '../types/budget';
 import { budgetMonthOf, monthKeyOf, shiftMonthKey } from './budgetMonth';
+import { remainingDebt } from './netWorth';
+import { isDueIn } from './yearly';
 import { availableLimitOf, minimumPaymentOf, statementDebtOf } from './cardStatement';
 
 export type AskMetric = 'buAy' | 'gelecekAy' | 'kalanToplam' | 'asgari' | 'kalanLimit' | 'tutar' | 'bitis' | 'yok';
@@ -33,11 +35,6 @@ function monthAmountOf(i: InstallmentDebt, month: string): number {
   return (!start || start <= month) && (!end || month <= end) ? i.monthlyAmount : 0;
 }
 
-function remainingOf(i: InstallmentDebt): number {
-  if (i.schedule) return i.schedule.filter((s) => !s.paid).reduce((s, x) => s + x.amount, 0);
-  return i.totalInstallments ? (i.remainingInstallments ?? 0) * i.monthlyAmount : i.monthlyAmount;
-}
-
 export function buildAskItems(
   question: string,
   data: { installments: InstallmentDebt[]; creditCards: CreditCardAccount[]; recurring: RecurringItem[]; transactions: Transaction[] }
@@ -56,7 +53,7 @@ export function buildAskItems(
       kimin: i.member,
       buAyOdendi: paid || undefined,
       // "Bu ay" = bu ay daha ödenecek tutar: ödendiyse 0
-      values: { buAy: paid ? 0 : monthAmountOf(i, now), gelecekAy: monthAmountOf(i, next), kalanToplam: remainingOf(i), bitis: i.endDate }
+      values: { buAy: paid ? 0 : monthAmountOf(i, now), gelecekAy: monthAmountOf(i, next), kalanToplam: remainingDebt(i), bitis: i.endDate }
     });
   }
   for (const c of data.creditCards) {
@@ -83,7 +80,7 @@ export function buildAskItems(
       kimin: r.member,
       kategori: r.category,
       buAyOdendi: (r.type === 'expense' && paid) || undefined,
-      values: { buAy: r.type === 'expense' && paid ? 0 : r.amount, tutar: r.amount, gelecekAy: r.amount }
+      values: { buAy: (r.type === 'expense' && paid) || !isDueIn(r, now) ? 0 : r.amount, tutar: r.amount, gelecekAy: isDueIn(r, next) ? r.amount : 0 }
     });
   }
   // İşlemler yalnızca soru harcama/gelir hakkındaysa gönderilir (son 3 ay, en fazla 250)

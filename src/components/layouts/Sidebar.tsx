@@ -5,7 +5,8 @@ import { TABS, useActiveTab } from '../../utils/activeTab';
 import { PalettePicker } from '../common/PalettePicker';
 import { APP_VERSION } from '../../version';
 import { VersionButton } from '../common/VersionButton';
-import { ArrowLeftRight, BarChart3, CreditCard, Home, Landmark, PiggyBank, ShieldCheck, Smartphone, Wallet, BookOpen } from 'lucide-react';
+import { useLockOn } from '../../utils/appLock';
+import { ArrowLeftRight, BarChart3, Car, LockKeyhole, CreditCard, Home, Landmark, PiggyBank, ShieldCheck, Smartphone, Wallet, BookOpen } from 'lucide-react';
 
 const ICONS: Record<ActiveTab, React.ElementType> = {
   overview: Home,
@@ -14,12 +15,14 @@ const ICONS: Record<ActiveTab, React.ElementType> = {
   cards: CreditCard,
   installments: Landmark,
   goals: PiggyBank,
+  vehicles: Car,
   guide: BookOpen
 };
 
 // Tablet ve bilgisayarda sol menü (tablette yalnızca simgeler)
-export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void }> = ({ onOpenSync, onOpenShare }) => {
+export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void; onOpenLock: () => void }> = ({ onOpenSync, onOpenShare, onOpenLock }) => {
   const { syncConfig } = useBudget();
+  const locked = useLockOn();
   const [activeTab, setActiveTab] = useActiveTab();
   const item = (active: boolean) =>
     `w-full flex items-center justify-center xl:justify-start gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-colors ${
@@ -66,6 +69,10 @@ export const Sidebar: React.FC<{ onOpenSync: () => void; onOpenShare: () => void
         <button type="button" title="Telefona bağla" onClick={onOpenShare} className={item(false)}>
           <Smartphone className="w-5 h-5 shrink-0" />
           <span className="hidden xl:inline">Telefona bağla</span>
+        </button>
+        <button type="button" title="Uygulama kilidi" onClick={onOpenLock} className={item(false)}>
+          <LockKeyhole className="w-5 h-5 shrink-0" />
+          <span className="hidden xl:inline">{locked ? 'Kilit kurulu' : 'Uygulama kilidi'}</span>
         </button>
       </div>
 

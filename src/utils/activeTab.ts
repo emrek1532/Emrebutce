@@ -11,7 +11,8 @@ export const TABS: { id: ActiveTab; label: string; short: string }[] = [
   { id: 'reports', label: 'Raporlar', short: 'Raporlar' },
   { id: 'cards', label: 'Kartlar', short: 'Kartlar' },
   { id: 'installments', label: 'Borçlar', short: 'Borçlar' },
-  { id: 'goals', label: 'Birikim', short: 'Birikim' }
+  { id: 'goals', label: 'Birikim', short: 'Birikim' },
+  { id: 'vehicles', label: 'Araçlarım', short: 'Araçlar' }
 ];
 
 export function setActiveTab(tab: ActiveTab) {

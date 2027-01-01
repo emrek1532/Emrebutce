@@ -3,6 +3,7 @@
 // 3 gün kala, 1 gün kala ve ödeme günü bildirim atar. Diğer veriler şifreli kasada kalır.
 import type { CreditCardAccount, InstallmentDebt, RecurringItem, Transaction } from '../types/budget';
 import { recurringAmount } from './monthPlan';
+import { remindIn } from './yearly';
 import { budgetMonthOf, monthKeyOf, shiftMonthKey } from './budgetMonth';
 import { callRpc, SUPABASE_URL } from './cloudStore';
 import { minimumPaymentOf, statementDebtOf } from './cardStatement';
@@ -55,6 +56,9 @@ export function buildReminders(data: {
   for (const r of data.recurring) {
     if (!r.active || r.type !== 'expense' || r.paymentMethod === 'Kredi Kartı') continue;
     const posted = data.transactions.some((t) => t.id.startsWith(`rec-${r.id}-`) && budgetMonthOf(t) === month);
+    // Sunucu yalnızca günü bilir: yıllık ödeme, sıradaki günü gerçekten ödeme ayına denk gelince listeye girer
+    const next = nextMonthOf(r.dayOfMonth);
+    if (!remindIn(r, next, posted && next === month)) continue;
     list.push({ id: `rec-${r.id}`, title: r.title, amount: recurringAmount(r, posted ? month : nextMonthOf(r.dayOfMonth)), day: r.dayOfMonth, skipMonth: posted ? month : undefined });
   }
   return list.filter((r) => r.amount > 0);
